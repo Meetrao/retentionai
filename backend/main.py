@@ -492,7 +492,7 @@ def get_risk_anomaly_alerts():
             "category": "Flight Risk",
             "severity": "critical",
             "title": f"Critical Flight Risk Alert: {emp['name']}",
-            "message": f"ML ensemble detected a {emp['riskScore']}% attrition probability for {emp['role']} ({emp['department']}) driven by {', '.join(emp['primaryDrivers'][:2])}.",
+            "message": f"{emp['role']}, {emp['department']}. Predicted {emp['riskScore']}% risk of leaving, mainly from {' and '.join(d.lower() for d in emp['primaryDrivers'][:2])}.",
             "timestamp": f"{15 * (i + 1)}m ago",
             "employeeId": emp['id'],
             "employeeName": emp['name'],
@@ -1000,7 +1000,7 @@ def copilot_query(req: CopilotRequest):
             "employees": [emp],
             "recommendations": [
                 f"Schedule 1-on-1 retention discussion with {emp['name']}'s manager",
-                f"Test salary & overtime levers in What-If Simulator",
+                f"Test salary & overtime levers on their People profile",
                 f"Fast-track review for promotion lag ({emp['lastPromotionMonths']}m elapsed)"
             ],
             "suggestedPrompts": [
@@ -1125,7 +1125,7 @@ def copilot_query(req: CopilotRequest):
             f"\n#### Recommended Actions:\n"
             f"1. Conduct fast-track promotion eligibility reviews during the upcoming quarterly cycle.\n"
             f"2. Re-scored with the champion model, a fast-track promotion on its own {describe_effect(promo_effect)} "
-            f"for this group. Pair it with workload and compensation levers in the What-If Simulator."
+            f"for this group. Pair it with workload and compensation levers on each person's profile in People."
         )
 
         return {
@@ -1159,7 +1159,7 @@ def copilot_query(req: CopilotRequest):
             f"The soft-voting ensemble ML model has isolated the highest-priority workforce flight risks requiring urgent HR attention:\n\n"
             + "".join([f"1. **{e['name']}** ({e['role']}, {e['department']}) – Risk: **{e['riskScore']}% ({e['riskTier']})** | Primary: *{e['primaryDrivers'][0]}*\n" for e in top_risks]) +
             f"\n#### Immediate Next Steps:\n"
-            f"- Open each profile in the **Employee Explorer** or **What-If Simulator**.\n"
+            f"- Open each profile in **People** and test a retention plan.\n"
             f"- Apply targeted retention levers (merit raise + overtime reduction) to protect institutional knowledge."
         )
 
@@ -1176,7 +1176,7 @@ def copilot_query(req: CopilotRequest):
             "employees": top_risks,
             "recommendations": [
                 "Prioritize executive retention check-ins for top 5 risks",
-                "Simulate compensation increases in What-If tool",
+                "Test pay rises on their People profiles",
                 "Review team workload distribution"
             ],
             "suggestedPrompts": [
@@ -1196,7 +1196,7 @@ def copilot_query(req: CopilotRequest):
     merit = cohort_lever_effects(below_market, salary_delta_pct=10)
     merit_effect = avg_effect(merit)
     if merit:
-        # Same ROI formula as the What-If Simulator: replacement cost avoided / raise cost.
+        # Same ROI formula as the retention-plan simulator: replacement cost avoided / raise cost.
         avoided = sum(e['salary'] * 1.5 * max(0, -d) / 100.0 for e, d in zip(merit["employees"], merit["deltas"]))
         raise_cost = sum(e['salary'] * 0.10 for e in merit["employees"])
         merit_roi = f"{avoided / raise_cost:.1f}x" if raise_cost else "n/a"

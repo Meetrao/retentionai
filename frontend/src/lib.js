@@ -1,0 +1,150 @@
+// Shared constants and helpers. No components here (see components/ui.jsx).
+
+export const API_BASE_URL = 'http://127.0.0.1:8000';
+
+// Same minimum allocation the backend uses for a package with no raise or bonus.
+export const MIN_PACKAGE_COST_INR = 75000;
+
+export const SECTIONS = {
+  overview: 'Overview',
+  people: 'People',
+  plans: 'Plans',
+  model: 'Model',
+};
+
+export const ROLES = {
+  'HR Executive': {
+    label: 'HR Executive',
+    title: 'HR Administrator',
+    sections: ['overview', 'people', 'plans'],
+    home: 'overview',
+    canExport: true,
+    canApprove: true,
+  },
+  'Team Lead': {
+    label: 'Team Lead',
+    title: 'Engineering Team Lead',
+    sections: ['people', 'plans'],
+    home: 'people',
+    canExport: false,
+    canApprove: false,
+  },
+  'Data Analyst': {
+    label: 'Data Analyst',
+    title: 'ML Ops Specialist',
+    sections: ['model', 'overview', 'people'],
+    home: 'model',
+    canExport: false,
+    canApprove: false,
+  },
+};
+
+export const TIERS = ['Critical', 'High', 'Medium', 'Low'];
+
+export const tierFor = (score) =>
+  score >= 75 ? 'Critical' : score >= 60 ? 'High' : score >= 35 ? 'Medium' : 'Low';
+
+export const shortDept = (d) => ({ 'Research & Development': 'R&D', 'Human Resources': 'HR' }[d] || d);
+
+export const highestRisk = (list) =>
+  list.reduce((top, e) => ((e.riskScore ?? 0) > (top?.riskScore ?? -1) ? e : top), null);
+
+// Indian number formatting: ₹11.2 L, ₹3.4 Cr
+export const inrShort = (n) => {
+  if (n == null || Number.isNaN(n)) return '—';
+  const abs = Math.abs(n);
+  if (abs >= 1e7) return `₹${(n / 1e7).toFixed(2)} Cr`;
+  if (abs >= 1e5) return `₹${(n / 1e5).toFixed(1)} L`;
+  return `₹${Math.round(n).toLocaleString('en-IN')}`;
+};
+
+export const inrFull = (n) => `₹${Math.round(n ?? 0).toLocaleString('en-IN')}`;
+
+export const monthsLabel = (m) => {
+  if (m == null) return '—';
+  if (m < 12) return `${m} mo`;
+  const y = Math.floor(m / 12);
+  return `${y} yr${y > 1 ? 's' : ''}`;
+};
+
+// Parse the hash route: #/people/EMP-12 -> { section: 'people', id: 'EMP-12' }
+export const parseHash = () => {
+  const [section = '', id = ''] = window.location.hash.replace(/^#\/?/, '').split('/');
+  return { section, id: decodeURIComponent(id) };
+};
+
+export const postJSON = async (path, body) => {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`${path} returned ${res.status}`);
+  return res.json();
+};
+
+export const getJSON = async (path) => {
+  const res = await fetch(`${API_BASE_URL}${path}`);
+  if (!res.ok) throw new Error(`${path} returned ${res.status}`);
+  return res.json();
+};
+
+export const downloadCSV = (filename, headers, rows) => {
+  const esc = (v) => {
+    const s = String(v ?? '');
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const csv = [headers, ...rows].map((r) => r.map(esc).join(',')).join('\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+};
+
+// The "suggested package" the simulator starts from, and the "no change" state.
+export const SUGGESTED_LEVERS = { salary: 12, overtime: 15, remote: 3, promotion: true, bonus: 150000 };
+export const currentLevers = (emp) => ({
+  salary: 0,
+  overtime: emp?.overtimeHoursMonth ?? 20,
+  remote: 0,
+  promotion: false,
+  bonus: 0,
+});
+
+// Offline estimate, used only when the backend is unreachable.
+export const offlineSimulation = (emp, lv) => {
+  const score = Math.max(6, Math.min(95, Math.round(
+    emp.riskScore
+    - lv.salary * 1.8
+    - (emp.overtimeHoursMonth - lv.overtime) * 0.9
+    - lv.remote * 4
+    - (lv.promotion ? 14 : 0)
+    - (lv.bonus / 50000) * 1.5
+  )));
+  const replacement = Math.round(emp.salary * 1.5);
+  const raw = Math.round(emp.salary * (lv.salary / 100)) + lv.bonus;
+  const cost = raw > 0 ? raw : MIN_PACKAGE_COST_INR;
+  const avoided = Math.round(replacement * (Math.max(0, emp.riskScore - score) / 100));
+  return {
+    simulated_risk_score: score,
+    simulated_risk_tier: tierFor(score),
+    risk_reduced_points: emp.riskScore - score,
+    full_replacement_cost_inr: replacement,
+    replacement_cost_avoided_inr: avoided,
+    package_cost_inr: cost,
+    roi_multiplier: `${(avoided / cost).toFixed(1)}x`,
+    offline: true,
+  };
+};
+
+// Same grouping the backend's 9-box matrix uses (backend/main.py get_talent_matrix).
+export const perfBand = (e) =>
+  e.performanceRating >= 4 || (e.performanceRating >= 3 && e.satisfactionScore >= 7.5)
+    ? 'High' : e.satisfactionScore >= 5 ? 'Medium' : 'Low';
+
+export const riskBand = (e) =>
+  e.riskTier === 'Critical' || e.riskTier === 'High' ? 'High' : e.riskTier === 'Medium' ? 'Medium' : 'Low';

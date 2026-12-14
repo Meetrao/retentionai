@@ -15,11 +15,11 @@ graph TD
     A["Raw Workforce Data (1,470 Employees)"] --> B["Feature Engineering Engine"]
     B --> C["5-Model Soft-Voting ML Ensemble"]
     C --> D["FastAPI REST Backend (In-Memory Inference)"]
-    D --> E["Enterprise React 19 Dashboard"]
-    E --> F["1. Executive KPI Heatmaps"]
-    E --> G["2. 9-Box Talent Flight Matrix"]
-    E --> H["3. What-If ROI Simulator"]
-    E --> I["4. AI Copilot & 1-on-1 Blueprints"]
+    D --> E["React 19 Web App"]
+    E --> F["1. Overview: headline, departments, 9-box"]
+    E --> G["2. People: list + profile with what-if levers"]
+    E --> H["3. Plans: saved plans + playbook"]
+    E --> I["4. Copilot & 1-on-1 guides"]
 ```
 
 ---
@@ -33,7 +33,7 @@ flowchart LR
     subgraph Frontend ["Frontend (Port 5173)"]
         UI["React 19 + Vite"]
         CSS["Custom Enterprise Design System"]
-        Icons["Lucide Icons + Recharts"]
+        Icons["Lucide Icons, HTML/CSS charts"]
         Storage["LocalStorage (Theme, Role, State)"]
     end
 
@@ -60,8 +60,8 @@ flowchart LR
 | Component | Technology | Why We Chose It |
 | :--- | :--- | :--- |
 | **Frontend Framework** | **React 19 + Vite** | Instant Hot Module Replacement (HMR), lightning-fast component rendering, and seamless state reactivity. |
-| **Styling & Aesthetics** | **Vanilla CSS & Tokens** | High-performance CSS custom properties (variables) for instant light/dark theme switching (light by default), a flat design with one blue accent and colour reserved for risk tiers, and responsive grid layouts without Tailwind overhead. |
-| **Icons & Visuals** | **Lucide React + Recharts** | Modern SVG iconography with dynamic, animated charting (Bar, Area, and Distribution graphs). |
+| **Styling & Aesthetics** | **Vanilla CSS & Tokens** | High-performance CSS custom properties (variables) for instant light/dark theme switching (light by default), a people-first layout (top-bar sections, a list-and-profile workspace), a deep navy headline band, ultramarine for bars, buttons and active states, red only for critical risk, and Geist as the single typeface, and responsive grid layouts without Tailwind overhead. |
+| **Icons & Visuals** | **Lucide React + HTML/CSS** | SVG icons; bar charts, the 9-box and the confusion matrix are plain HTML and CSS, so there is no charting library. |
 | **Backend API** | **FastAPI (Python 3.13)** | Asynchronous, Pythonic REST API with automatic Swagger OpenAPI documentation, type validation via Pydantic, and model-backed simulations in tens of milliseconds. |
 | **Data Engine & ML** | **Scikit-Learn, Pandas, NumPy** | Industry gold standard for tabular classification pipelines, feature transformations, and ensemble voting models. |
 | **Data Storage** | **In-memory (Pandas)** | The API loads `HR_Analytics.csv` at startup and keeps scores and the interventions log in memory. There is no database and no encryption in the running app, and the log resets when the backend restarts. |
@@ -118,153 +118,97 @@ graph TD
 
 ## 3. End-to-End Navigation & Feature Guide
 
-RetentionAI features 8 tabs and 3 user roles accessible from the left-hand sidebar navigation:
+RetentionAI is a people-first workspace: four sections in a top bar, and every employee action happens on that person's profile.
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
-│                              TOP BAR                                   │
-│  [Role Switcher: HR Executive | Team Lead | Data Scientist]            │
-│  [Theme Toggle: Dark/Light]  [Risk Anomaly Notifications]  [Live Pill] │
-├───────────────┬────────────────────────────────────────────────────────┤
-│    SIDEBAR    │                      MAIN VIEW                         │
-│               │                                                        │
-│ • Dashboard   │  Active Tab Content:                                   │
-│ • Directory   │  (KPIs, 9-Box Grid, Interactive Roster, Simulator,    │
-│ • Departments │   Playbook, Audit Tracker, ML Benchmarks)              │
-│ • 9-Box Matrix│                                                        │
-│ • Simulator   │                                                        │
-│ • Playbook    │                                                        │
-│ • Interventions                                                        │
-│ • ML Engine   │                                                        │
-│               │                                                        │
-│ [AI Copilot]  │  [Floating AI Chat: Click anytime for 1-on-1 Advice]   │
-└───────────────┴────────────────────────────────────────────────────────┘
+│ RetentionAI   Overview  People  Plans  Model    [Copilot] 🔔 ◐ [Role ▾] │
+├────────────────────────────────────────────────────────────────────────┤
+│ People:                                                                │
+│ ┌───────────────────────┬────────────────────────────────────────────┐ │
+│ │ Search, department,   │ Profile: why the model flags them,         │ │
+│ │ risk-tier chips, sort │ key facts, talking points, 1-on-1,         │ │
+│ │                       │ Ask Copilot                                │ │
+│ │ List of people,       │ Test a retention plan: levers → predicted  │ │
+│ │ highest risk first    │ risk, cost, return → Save plan             │ │
+│ └───────────────────────┴────────────────────────────────────────────┘ │
+└────────────────────────────────────────────────────────────────────────┘
 ```
 
+Every view has its own URL (`#/overview`, `#/people`, `#/people/EMP-1939`, `#/plans`, `#/model`), so the browser's back button and shared links work.
+
 ---
 
-### Tab 1: Executive Dashboard (`#/dashboard`)
-* **Purpose:** High-level strategic command center for C-suite and VP of People.
+### Overview (`#/overview`)
+* **Purpose:** The workforce at a glance, and a way into the right group of people.
 * **What You See:**
-  1. **5 Executive Metric Cards:**
-     * *Total Workforce:* 1,470 personnel.
-     * *Predicted Attrition Rate:* Average model flight probability (27.9%; historical attrition in the dataset is 16.1%). The badge beside it shows how much logged retention plans have lowered that average since the backend started (−0.05 points from the 2 seeded plans). The dataset has no history, so there is no month-over-month figure.
-     * *High Flight Risk Headcount:* High and Critical tier employees (164 staff, 81 of them Critical).
-     * *Cost at Risk:* Risk-weighted replacement cost for those 164 employees (₹34.89 Crores).
-     * *Retention ROI Multiplier:* Model-predicted replacement cost avoided across every logged intervention, divided by what those packages cost (5.5× from the 2 sample packages; ₹23.1 Lakhs protected). It updates each time a plan is committed.
-  2. **Attrition Risk Distribution Curve:** Visual histogram showing how employees group across risk brackets.
-  3. **Department Risk Heatmap:** Interactive bar chart comparing Sales, R&D, and HR attrition rates.
-  4. **Immediate Flight Risk Table:** Quick-look table of top vulnerable stars with quick action buttons.
+  1. **Navy headline band:** "164 people are likely to leave. ₹34.89 Cr is at stake if they do." with four figures:
+     * *Average predicted risk:* Average model flight probability (27.9%; historical attrition in the dataset is 16.1%). The note shows how much saved retention plans have lowered that average since the backend started (−0.05 points from the 2 seeded plans). The dataset has no history, so there is no month-over-month figure.
+     * *At high or critical risk:* 164 employees with a predicted risk of 60% or more (81 of them Critical).
+     * *Replacement cost at stake:* Risk-weighted replacement cost for those 164 employees (₹34.89 Crores).
+     * *Return on saved plans:* Model-predicted replacement cost avoided across every saved plan, divided by what those plans cost (5.5× from the 2 sample plans; ₹23.1 Lakhs protected). It updates each time a plan is saved.
+     * *Review the 164 people* opens People filtered to Critical and High.
+  2. **Risk by department:** Average predicted risk for Sales (33.5%), HR (30%) and R&D (25.1%). Click a department to list its people.
+  3. **Performance against risk (9-box):** Performance band against risk band, with counts. The red box is high performers at high risk (103 people). Click any box to list exactly those people.
+  4. **Needs attention:** The six highest predicted risks, each opening that person's profile.
 
 ---
 
-### Tab 2: Employee Explorer Directory (`#/directory`)
-* **Purpose:** Granular inspection of all 1,470 employee files.
-* **Interactive Controls:**
-  * **Search Bar:** Real-time search across Name, Employee ID, or Job Role.
-  * **Department Dropdown Filter:** Filter by Sales, R&D, or HR.
-  * **Risk Tier Filter:** Filter by Critical, High, Medium, or Low risk.
-  * **Pagination:** Seamless pagination (10, 25, 50 rows per page) with page jump controls.
-  * **Export Risk Dossier (CSV):** Generates and downloads a clean, full-workforce audit report in CSV format.
-* **360° Diagnostic Dossier Modal:** Clicking any employee opens their comprehensive personnel file showing satisfaction radar scores, compensation market ratio, promotion tenure, and primary flight drivers.
+### People (`#/people`, `#/people/<id>`)
+* **Purpose:** Find someone, understand why they might leave, and test a plan for them, all on one screen.
+* **The list (left):**
+  * **Search** by name, role or employee ID. Names repeat across the 1,470 records, so use the ID (e.g. `EMP-1939`) to find one specific person.
+  * **Department** dropdown, **risk-tier chips** (Critical, High, Medium, Low; several can be on at once) and **sort** (highest risk, furthest below market pay, most overtime, name).
+  * Filters set from the Overview (a department or a 9-box box) appear as a removable chip.
+  * **Export** (HR Executive only) downloads the filtered list as CSV.
+* **The profile (right):**
+  * **Why the model flags them:** the primary drivers, plus pay, pay versus market, overtime, time since promotion, tenure and satisfaction.
+  * **Talking points:** a three-phase 1-on-1 guide from `/api/workflow/talking-points` (rapport, root-cause questions, commitments) and the levers to offer.
+  * **Schedule 1-on-1:** pick a slot; the request goes to `/api/workflow/schedule-meeting`.
+  * **Ask Copilot:** opens the Copilot with a retention-plan request for this person's ID.
+* **Test a retention plan:**
+  * Levers: **pay rise** (0–30%), **overtime cap** (0–40 h/month), **remote days** (0–5 a week), **retention bonus** (₹0–5 L) and **fast-track promotion**.
+  * Two presets: **Suggested** (+12%, 15 h, 3 days, promotion, ₹1.5 L bonus, the default) and **No change** (the person's current state), which is the clean starting point for a live demo.
+  * **How it works:** Each lever edits the employee's actual model inputs, and the champion ensemble re-scores them through `/api/predict/simulate`. Pay rise and bonus raise `MonthlyIncome`; overtime above 20 hrs/month sets `OverTime = Yes`; fast-track promotion resets `YearsSinceLastPromotion` to 0. The dataset has no remote-work column, so remote days shorten `DistanceFromHome` in proportion to office days. That one is a modelling assumption, not something the model learned.
+  * **Outcome panel:** predicted risk before and after, plan cost, expected loss avoided and return. For Swati Rao (EMP-1939, ₹11.67L CTC, ₹17.51L replacement cost), a +10% raise plus a 12-hour overtime cap cuts risk from 80% to 38%, avoiding ₹7.35 Lakhs in expected loss for a ₹1.17 Lakhs package: **6.3× return**.
+  * **Save plan** (HR Executive) or **Propose plan** (Team Lead) records it through `/api/interventions/commit`. The log is held in server memory, so it resets when the backend restarts.
 
 ---
 
-### Tab 3: Department Radar & Capacity (`#/departments`)
-* **Purpose:** Departmental health diagnostics, headcount capacity, and local employee search.
+### Plans (`#/plans`)
+* **Purpose:** What has been committed, and the approaches to draw on.
 * **Features:**
-  * **Department Metric Cards:** Shows Total Headcount, High-Risk Members, Average Base CTC, and Predicted Attrition Velocity for Sales, R&D, and HR.
-  * **Direct Department Search Box:**
-    * Each department card has its **own independent search bar**.
-    * Type an employee ID (e.g., `EMP-1939`) or partial name (`Swati`, `Rao`). Names repeat across the 1,470 records, so use the ID to find one specific person.
-    * Instantly reveals matching personnel with avatar, title, and color-coded risk badge.
-    * Click a result to open the 360° Dossier (which has the *Ask AI Copilot* button), or use the sliders icon to load them into the Simulator.
-  * **Smart Default Preview:** When the search bar is empty, it displays the department's top 3 flight risks.
+  * Summary: plans saved, average risk reduction, spend committed, expected loss avoided and its return.
+  * **Saved plans** table: employee, plan, risk before → after, cost, return and status. Click a row to open that person.
+  * **Playbook:** standard approaches (compensation, work-life balance, career growth, flexibility) with who they suit, cost and time to start. This is guidance written by the team, not model output.
 
 ---
 
-### Tab 4: Talent 9-Box Flight Matrix (`#/matrix`)
-* **Purpose:** The crown jewel of strategic HR. Cross-classifies workforce performance against flight risk.
-* **How It Works:**
-  * **Y-Axis (Performance):** High Performance (Exceeds), Core Performance (Meets), Developing (Growth).
-  * **X-Axis (Flight Risk):** Low Risk (<35%), Medium Risk (35–59%), Critical Risk (≥60%).
-* **Interactive Elements:**
-  * **Top KPI Banner:** Shows Stars at Urgent Risk (103 staff) and Total Financial Exposure (₹34.89 Cr).
-  * **Department Filter Pills:** Scope the matrix across All, Sales, R&D, or HR with dynamic employee counts.
-  * **Interactive Quadrants:** Click *any* quadrant card (e.g., *"Critical Stars at Risk"* or *"Star Anchors"*) to select it.
-  * **In-Page Active Cohort Table:**
-    * Directly beneath the matrix, the selected quadrant's roster table updates automatically.
-    * Features sorting by Name, Role, Risk Score, Base CTC, Monthly Overtime, and Promotion Stagnation.
-    * Real-time search, risk-tier dropdown, and CSV Export button.
-    * Full pagination to handle large cohorts smoothly (e.g., 742 Star Anchors).
-  * **Focus Modal:** Click *"Inspect Cohort →"* on any card to view the cohort in a focused full-screen overlay.
-
----
-
-### Tab 5: What-If Retention Simulator (`#/simulator`)
-* **Purpose:** Allows HR business partners and managers to simulate policy changes on specific at-risk talent and see predicted results *before spending a single rupee*.
-* **Interactive Controls:**
-  1. **Employee Selector:** Choose any employee from the dropdown (pre-loaded with top flight risks).
-  2. **Retention Levers (Sliders):**
-     * *Base Salary Calibration:* Adjust from +0% up to +30%.
-     * *Monthly Overtime Cap:* Adjust workload from 0 to 45 hours/month.
-     * *Remote / Hybrid Days:* Adjust from 1 to 5 days/week.
-     * *Quarterly Retention Bonus:* Test spot bonuses from ₹0 to ₹10,00,000.
-     * *Fast-Track Promotion:* Toggle immediate leveling acceleration.
-  3. **Live Model Re-Scoring:**
-     * **How it works:** Each lever edits the employee's actual model inputs, and the champion ensemble re-scores them. Salary % and bonus raise `MonthlyIncome`; overtime above 20 hrs/month sets `OverTime = Yes`; fast-track promotion resets `YearsSinceLastPromotion` to 0. The dataset has no remote-work column, so remote days shorten `DistanceFromHome` in proportion to office days. That one is a modelling assumption, not something the model learned.
-     * **Risk Score Impact:** Watch the flight probability change (e.g., EMP-1939 Swati Rao, 80% Critical down to 38% Medium).
-     * **Financial ROI Multiplier:** Computes both Risk-Adjusted Expected Savings and Realized Avoidance against intervention cost. For Swati Rao (₹11.67L CTC, ₹17.51L replacement exposure), a +10% raise plus a 12-hour overtime cap cuts risk by 42 points, producing ₹7.35 Lakhs in risk-adjusted expected savings against a ₹1.17 Lakhs package = **6.3× Risk-Adjusted ROI**; if 100% turnover is prevented, realized avoidance yields **15.0× Gross Payoff / 1,400% Net ROI**.
-  4. **Commit Button:** Clicking *"Commit Retention Plan to Tracker"* logs the intervention into the audit tracker. The log is held in server memory, so it resets when the backend restarts.
-
----
-
-### Tab 6: Retention Playbook (`#/playbook`)
-* **Purpose:** A structured enterprise catalog of proven, repeatable HR intervention blueprints.
-* **Categories:**
-  * *Compensation & Parity:* Off-cycle merit corrections, milestone equity vests, retention bonuses.
-  * *Burnout & Workload:* Overtime guardrails, workload rebalancing, mandatory recovery days.
-  * *Career Velocity:* Title progression roadmaps, executive sponsorship, leadership mentorship.
-* **Metrics Provided:** Expected risk reduction percentage, cost tier, and timeline to impact.
-
----
-
-### Tab 7: Interventions Tracker (`#/interventions`)
-* **Purpose:** Operational governance and budget tracking.
+### Model (`#/model`)
+* **Purpose:** Show how good the model is, in plain words.
 * **Features:**
-  * Displays every retention plan committed by leadership.
-  * Audit columns: Employee Name, Department, Action Taken, Committed Budget (INR), Risk Delta (Before vs. After), and Approval Status.
-  * Top KPI Summary: Cumulative Budget Committed, Retained Personnel, and Net Replacement Capital Saved.
+  * Accuracy (86.05%), ROC-AUC (0.811), precision (57.5%) and recall (48.94%), each with a one-line explanation.
+  * **What the model weighs most:** feature importances from the Random Forest, with readable names (top 5: Monthly income, Age, Total years working, Income per year of experience, Daily rate).
+  * **Results on held-out employees:** the confusion matrix on 294 test employees, labelled as correctly cleared, false alarms, missed leavers and caught leavers (23 of 47 leavers caught).
 
 ---
 
-### Tab 8: ML Model Governance & Engine (`#/models`)
-* **Purpose:** Transparency, explainability, and regulatory compliance for data science stakeholders.
-* **Features:**
-  * **Model Architecture Card:** Shows the active Champion Soft-Voting ensemble components.
-  * **Confusion Matrix:** Displays True Positives, False Positives, True Negatives, and False Negatives.
-  * **Top Feature Importances:** Bar chart ranking the most predictive factors from the Random Forest (top 5: Monthly Income, Age, Total Working Years, Income per Experience Year, Daily Rate).
-  * **Classification Threshold Slider:** Interactively test how shifting the risk threshold from 0.30 to 0.70 affects Precision vs. Recall trade-offs.
-  * **Trigger Re-Training Simulation:** Tests hot-reloading weights on updated data.
-
----
-
-### Global Feature: Intelligent AI Retention Copilot
-* **Access:** Click the purple floating bot icon in the bottom-right corner or click the *"Copilot"* button next to any employee.
+### Global Feature: Copilot
+* **Access:** The *Copilot* button in the top bar, or *Ask Copilot* on any profile.
 * **Capabilities:**
-  * Natural language querying across the entire dataset.
+  * Natural language questions across the dataset, answered from the model's scores by `/api/copilot/query`.
   * Example prompts: *"Who is at risk due to overtime and burnout?"* or *"What levers have the biggest retention ROI?"*. Lever effects in these answers (e.g., an overtime cap lowering average risk by 32.7 points for the 108 at-risk employees working overtime) are measured live with the champion model.
-  * For one specific employee, open their dossier and click **Ask AI Copilot**, or type their ID (e.g., *"Draft a 1-on-1 retention plan for EMP-1939"*). Avoid typing a name: names repeat across the dataset, and the copilot picks the first match.
-  * Generates a **3-Phase Manager Talking Points Guide**:
-    * *Phase 1: Rapport & Pulse Check* (Warm-up questions).
-    * *Phase 2: Root-Cause Diagnostics* (Validating ML-flagged drivers).
-    * *Phase 3: Collaborative Commitments* (Agreed salary/overtime adjustments).
+  * People named in an answer appear as cards; clicking one opens their profile.
+  * For one specific employee, use *Ask Copilot* on their profile, or type their ID (e.g., *"Draft a 1-on-1 retention plan for EMP-1939"*). Avoid typing a name: names repeat across the dataset, and the copilot picks the first match.
+
+### Global Feature: Alerts
+* The bell lists critical and high flight-risk alerts from `/api/alerts`. Clicking one opens that person's profile.
 
 ---
 
 ## 4. Role-Based Access Control (RBAC) Walkthrough
 
-RetentionAI includes a top-bar **Persona Switcher** that adapts the application interface based on corporate governance roles.
+RetentionAI includes a **role menu** at the right of the top bar that adapts the application interface based on corporate governance roles.
 
 > **Note:** the roles only change what the React UI shows. There is no login, and the API has no authentication and allows requests from any origin (CORS `*`), so anyone who can reach port 8000 can call every endpoint. Treat this as a demo of role-based views, not as access control.
 
@@ -273,11 +217,11 @@ graph TD
     User["Corporate User"] --> Switcher["Top Bar Persona Switcher"]
     Switcher --> R1["HR Executive (CHRO / VP People)"]
     Switcher --> R2["Team Lead (Engineering / Sales Manager)"]
-    Switcher --> R3["Data Scientist (ML Engineer / People Analytics)"]
+    Switcher --> R3["Data Analyst (ML Engineer / People Analytics)"]
 
-    R1 --> P1["Allowed Tabs:<br/>• Dashboard<br/>• Directory<br/>• Departments<br/>• 9-Box Matrix<br/>• What-If Simulator<br/>• Playbook<br/>• Interventions"]
-    R2 --> P2["Allowed Tabs:<br/>• Directory (Scoped to Team)<br/>• 9-Box Matrix<br/>• What-If Simulator<br/>• Interventions"]
-    R3 --> P3["Allowed Tabs:<br/>• ML Models & Governance<br/>• Directory<br/>• 9-Box Matrix<br/>• Simulator"]
+    R1 --> P1["Sections:<br/>• Overview (home)<br/>• People (CSV export)<br/>• Plans<br/>Saves plans as Approved"]
+    R2 --> P2["Sections:<br/>• People (home)<br/>• Plans<br/>Proposes plans for approval"]
+    R3 --> P3["Sections:<br/>• Model (home)<br/>• Overview<br/>• People"]
 ```
 
 ---
@@ -287,7 +231,7 @@ graph TD
 When presenting RetentionAI to judges, follow this battle-tested, high-impact structure:
 
 ### 5.1 The 60-Second Elevator Pitch
-> *"Judges, employee turnover is a multi-crore crisis that most companies only diagnose during exit interviews—after the talent has already left. **RetentionAI** is an enterprise-grade platform that predicts attrition before it happens. Powered by a soft-voting ensemble of 5 machine learning models trained on 1,470 employee records, our platform doesn't just score flight risk—it diagnoses why an employee is unhappy and provides managers with an interactive What-If Simulator to test salary adjustments, overtime caps, and remote days with verifiable ROI. Today, we turn HR from a cost center into a strategic value engine."*
+> *"Judges, employee turnover is a multi-crore crisis that most companies only diagnose during exit interviews—after the talent has already left. **RetentionAI** is an enterprise-grade platform that predicts attrition before it happens. Powered by a soft-voting ensemble of 5 machine learning models trained on 1,470 employee records, our platform doesn't just score flight risk—it diagnoses why an employee is unhappy and lets managers test salary adjustments, overtime caps, and remote days with verifiable ROI. Today, we turn HR from a cost center into a strategic value engine."*
 
 ---
 
@@ -295,11 +239,11 @@ When presenting RetentionAI to judges, follow this battle-tested, high-impact st
 
 | Step | Action on Screen | What to Say |
 | :---: | :--- | :--- |
-| **1** | Open **Executive Dashboard** (`#/dashboard`) | *"We start here in the Executive Dashboard. Notice our high-level health metrics: across 1,470 staff, 164 are at high or critical flight risk, representing ₹34.89 Crores in financial exposure. We can immediately see departmental risk heatmaps."* |
-| **2** | Navigate to **Talent 9-Box Matrix** (`#/matrix`) | *"Next, we go to the 9-Box Talent Matrix. This cross-classifies performance against flight risk. When I click on 'Critical Stars at Risk', our in-page enterprise roster updates instantly below. We can sort by risk, search, and see prescriptive HR blueprints."* |
-| **3** | Search `EMP-1939` in the **Department Radar** R&D card, click the sliders icon | *"Now, let's take action. This takes us to our What-If Simulator with Swati Rao pre-loaded. Her flight risk is 80% with ₹17.51 Lakhs in replacement exposure. Watch what happens when I calibrate her salary by +10% (₹1.17L) and cap her overtime to 12 hours: the model re-scores her at 38% (a 42-point drop). That delivers ₹7.35 Lakhs in risk-adjusted expected savings for a ₹1.17 Lakhs package—a 6.3× ROI. When I click Commit, it records into our audit tracker."* |
-| **4** | Open Swati's dossier, click **Ask AI Copilot** | *"Finally, managers don't need to guess how to hold retention conversations. Our AI Copilot drafts a retention plan tailored to Swati's risk drivers."* |
-| **5** | Switch role to **Data Scientist** | *"For governance, switching to Data Scientist exposes our ML Benchmarks: an 86.05% accurate ensemble, feature importances, and an interactive confusion matrix."* |
+| **1** | Open **Overview** (`#/overview`) | *"We start on the Overview. The headline says it plainly: across 1,470 staff, 164 people are likely to leave, and ₹34.89 Crores is at stake if they do. Sales carries the most risk."* |
+| **2** | Click the red **high performers at high risk** box in the 9-box | *"This grid crosses performance with predicted risk. The red box is the one that hurts: 103 high performers at high risk. One click lists exactly those people."* |
+| **3** | Search `EMP-1939` in People, click **No change**, then move the levers | *"Here is Swati Rao, a Research Scientist at 80% risk with ₹17.51 Lakhs in replacement cost. Watch: a 10% raise barely moves her (80% to 79%). Cap her overtime at 12 hours and the model re-scores her at 38%, a 42-point drop. That avoids ₹7.35 Lakhs in expected loss for a ₹1.17 Lakhs package, a 6.3× return. I click Save plan, and it's logged."* |
+| **4** | On Swati's profile, click **Talking points**, then **Ask Copilot** | *"Managers don't have to guess how to hold the conversation. The 1-on-1 guide and the Copilot are built from Swati's own risk drivers."* |
+| **5** | Switch the role menu to **Data Analyst** | *"For governance, the Data Analyst view opens on the model: 86.05% accuracy, 0.811 ROC-AUC, what the model weighs most, and how it did on 294 employees it never saw."* |
 
 ---
 
@@ -316,15 +260,15 @@ journey
       Relatable corporate pain: 5: Presenter
       The financial leak (₹34.89 Cr at risk): 5: Presenter
     section Phase 2: Macro-to-Micro (0:30 - 1:15)
-      Executive Dashboard overview: 4: Presenter, Judges
-      9-Box Talent Matrix discovery: 5: Judges
-      Department Search pinpointing: 5: Judges
+      Overview headline and departments: 4: Presenter, Judges
+      9-box: high performers at high risk: 5: Judges
+      Find Swati Rao in People: 5: Judges
     section Phase 3: The "Aha!" Climax (1:15 - 2:15)
-      Live What-If Simulator sliders: 5: Presenter, Judges
+      Live retention-plan levers: 5: Presenter, Judges
       Real-Time ROI calculation: 5: Judges
       AI Copilot 1-on-1 talking points: 5: Judges
     section Phase 4: Credibility & Close (2:15 - 3:00)
-      Switch to Data Scientist persona: 4: Judges
+      Switch to the Data Analyst view: 4: Judges
       ML Ensemble benchmarks & security: 5: Judges
       Strong business closing statement: 5: Presenter
 ```
@@ -332,7 +276,7 @@ journey
 ---
 
 #### ⏱️ Phase 1: The Hook & Business Context (0:00 – 0:30)
-* **Screen State:** Stay on **Executive Dashboard (`#/dashboard`)**. Do not click anything yet.
+* **Screen State:** Stay on the **Overview (`#/overview`)**. Do not click anything yet.
 * **Your Physical Posture:** Stand straight, make eye contact with the judges, speak with confidence.
 * **What You Say:**
   > *"Judges, let me ask a simple question: How does a company usually find out that their best senior engineer is unhappy?
@@ -348,40 +292,40 @@ journey
 #### ⏱️ Phase 2: Macro-to-Micro Diagnostics (0:30 – 1:15)
 * **Goal:** Guide the judges from the 30,000-foot executive view down to a specific department and individual.
 * **Choreographed Actions:**
-  1. **On Dashboard:** Hover over the *Cost at Risk* card (₹34.89 Cr) and point to the *Department Risk Heatmap*.
+  1. **On the Overview:** Point to the headline and the *Risk by department* panel.
      * *Talking Point:* *"At the executive level, leadership immediately sees that while average flight risk is 25.1% in R&D, our Sales department is running at 33.5%, the highest of any division."*
-  2. **Navigate to Talent 9-Box Matrix (`#/matrix`):** Click the sidebar item.
-     * *Talking Point:* *"Traditional HR tools use static 9-boxes based on manager gut-feel. Ours is dynamically calculated by machine learning. In one click, we classify high performers who are quietly burning out. Notice our 'Critical Stars at Risk' card—103 top contributors needing urgent intervention."*
-  3. **Scroll down to In-Page Cohort Table:** Click on the *"Critical Stars at Risk"* card. Show the table below instantly updating.
-     * *Talking Point:* *"Notice how selecting any quadrant reveals the full roster below, with sortable flight risk probabilities, compensation market parity, and overtime workload."*
-  4. **Hop to Department Radar (`#/departments`):**
-     * *Talking Point:* *"And if a department head wants to find a specific team member, they don't sift through CSV spreadsheets. Each department has its own direct search box. Let me type 'EMP-1939' in Research & Development—and instantly, Swati Rao's risk profile appears."*
+  2. **Point to the 9-box (*Performance against risk*):**
+     * *Talking Point:* *"Traditional HR tools use static 9-boxes based on manager gut-feel. Ours is calculated from the model's scores. The red box is high performers who are quietly burning out: 103 people needing urgent attention."*
+  3. **Click the red box:** People opens with exactly those 103 people, highest risk first, and a chip showing the filter.
+     * *Talking Point:* *"One click and we have the list, sorted by risk. Every row opens a full profile."*
+  4. **Find one person:** Type `EMP-1939` in the People search.
+     * *Talking Point:* *"And if a manager wants one specific person, they search by ID. Here is Swati Rao."*
 
 ---
 
 #### ⏱️ Phase 3: The "Aha!" Climax — Interactive Simulation & AI Copilot (1:15 – 2:15)
 * **Goal:** Deliver the peak emotional and technological payoff of your pitch.
 * **Choreographed Actions:**
-  1. **Click the sliders icon on Swati Rao (EMP-1939):** The app transitions to the **What-If Simulator (`#/simulator`)** with Swati pre-loaded.
-     * *Talking Point:* *"Swati is a Research Scientist. Her flight risk is 80% (Critical), driven by 35 hours of monthly overtime and pay at just 0.37× of our market benchmark. Her replacement cost alone is ₹17.51 Lakhs."*
-  2. **Before the demo, set the starting levers** (the simulator opens at +12% salary, 15 hrs overtime, 3 remote days, promotion on, ₹1.5L bonus): **Fast-Track Promotion off**, **Bonus ₹0**, **Remote Days 1**, **Salary +0%**, **Overtime 35 hrs**.
-  3. **Move the Sliders Live on Screen:**
-     * Slide **Base Salary Calibration** from +0% up to **+10%**. Risk barely moves (80% → 78%).
-     * Slide **Monthly Overtime Cap** down from 35 hours to **12 hours**. Risk drops to **38%**.
-     * *Talking Point:* *"Watch the screen. Each time I move a slider, our champion model re-scores her actual profile. Notice something: the 10% raise alone barely changes her risk. It's the overtime cap that brings her from 80% down to 38%—a 42-point reduction. That's the insight a spreadsheet won't give you: for Swati, money isn't the fix, workload is. Look at the financial impact card: her total replacement cost is ₹17.51 Lakhs. Removing 42 points of flight probability avoids ₹7.35 Lakhs in expected turnover loss, against a ₹1.17 Lakhs package. That is a **6.3× Risk-Adjusted ROI** (or 15.0× if full attrition is prevented)."*
+  1. **Open Swati Rao (EMP-1939):** Click her row. The profile shows why the model flags her.
+     * *Talking Point:* *"Swati is a Research Scientist. Her flight risk is 80% (Critical), driven by 35 hours of monthly overtime and pay at just 37% of our market benchmark. Her replacement cost alone is ₹17.51 Lakhs."*
+  2. **Click "No change"** in *Test a retention plan*. All levers go to her current state (no raise, 35 h overtime, no remote days, no promotion, no bonus) and predicted risk shows 80%.
+  3. **Move the levers live on screen:**
+     * Slide **Pay rise** to **+10%**. Risk barely moves (80% → 79%).
+     * Slide **Overtime cap** down from 35 to **12 hours**. Risk drops to **38%**.
+     * *Talking Point:* *"Watch the screen. Each time I move a lever, our champion model re-scores her actual profile. Notice something: the 10% raise alone barely changes her risk. It's the overtime cap that brings her from 80% down to 38%, a 42-point reduction. That's the insight a spreadsheet won't give you: for Swati, money isn't the fix, workload is. Removing 42 points of flight probability avoids ₹7.35 Lakhs in expected turnover loss, against a ₹1.17 Lakhs package. That is a **6.3× return**."*
      * *If asked why keep the raise at all:* the model scores the overtime cap alone at 36%, slightly better than with the raise (38%). Be candid that the raise is there as a fairness correction for very low pay, not because the model predicts it reduces risk.
-  4. **Click "Commit Retention Plan to Tracker":** Show the toast notification confirming the plan is logged.
-     * *Talking Point:* *"When the manager commits, this plan doesn't disappear into a slide deck—it is logged into our Interventions Tracker for auditability and budgeting, and the dashboard's Retention ROI updates from it."*
-  5. **Open the AI Copilot from Swati's dossier:** Open her 360° Dossier and click **Ask AI Copilot** (or type *"Draft a 1-on-1 retention plan for EMP-1939"*, but not her name, which 45 employees share).
-     * *Talking Point:* *"Finally, most team leads aren't executive coaches. They don't know how to start an awkward retention conversation. Our AI Copilot drafts a retention plan tailored specifically to Swati's workload and compensation drivers."*
-  6. **Reset between rehearsals:** committed plans live in server memory, and committing Swati's plan lowers her stored risk. Restart the backend before the real demo so she starts at 80% again.
+  4. **Click "Save plan":** The toast confirms it, and the plan appears under **Plans**.
+     * *Talking Point:* *"When the manager saves, this plan doesn't disappear into a slide deck. It is logged for auditability and budgeting, and the Overview's return figure updates from it."*
+  5. **Click "Talking points", then "Ask Copilot"** on her profile.
+     * *Talking Point:* *"Finally, most team leads aren't executive coaches. They don't know how to start an awkward retention conversation. The 1-on-1 guide and the Copilot are built from Swati's own workload and pay drivers."*
+  6. **Reset between rehearsals:** saved plans live in server memory, and saving Swati's plan lowers her stored risk. Restart the backend before the real demo so she starts at 80% again.
 
 ---
 
 #### ⏱️ Phase 4: Technical Governance & Strong Close (2:15 – 3:00)
 * **Goal:** Prove technical depth, data privacy, and leave a memorable impression.
 * **Choreographed Actions:**
-  1. **Flip Top-Bar Persona Switcher to "Data Scientist":** The sidebar automatically updates to show the **ML Engine (`#/models`)** tab.
+  1. **Switch the role menu (top right) to "Data Analyst":** The app opens on **Model (`#/model`)**.
      * *Talking Point:* *"For data science and compliance stakeholders, we don't treat ML as a black box. Our champion model is a calibrated Soft-Voting Ensemble combining Logistic Regression, HistGradientBoosting, and Neural Networks, achieving an 86.05% test accuracy and a 0.811 ROC-AUC score."*
   2. **Be Straight About Data Protection:**
      * *Talking Point:* *"This prototype runs entirely on one machine on the public IBM dataset, so no real employee data leaves the laptop. The role switcher shows how views would differ per role; for production, the roadmap is server-side login and role checks on every API call, encrypted storage for compensation and contact fields, and a restricted CORS policy."*
@@ -396,7 +340,7 @@ journey
 | Technique | Do This | Avoid This |
 | :--- | :--- | :--- |
 | **Pacing & Mouse Movement** | Move your cursor with deliberate, smooth motions. Pause for 1–2 seconds on charts to let judges visually register the numbers. | Don't frantically wave your mouse around or click back and forth between tabs before the judges can read the headers. |
-| **The "Anchor Persona" Rule** | Follow **one employee's story** (e.g., Swati Rao, EMP-1939) from detection → diagnosis → simulation → committed ROI → 1-on-1 plan. | Don't jump between 10 random employees; judges will lose the narrative thread. |
+| **The "Anchor Persona" Rule** | Follow **one employee's story** (e.g., Swati Rao, EMP-1939) from detection → diagnosis → plan → saved return → 1-on-1 guide. | Don't jump between 10 random employees; judges will lose the narrative thread. |
 | **Theme Polish** | Click the Moon/Sun icon once in the top bar to show that both Dark Mode and Light Mode are pixel-perfect with custom design tokens. | Don't toggle the theme multiple times rapidly. |
 | **If a Judge Interrupts** | Stop immediately, smile, answer their question directly in 15 seconds, and pivot smoothly back into the demo flow. | Don't say "I'll cover that later" or talk over the judge. |
 | **If Wi-Fi Drops** | Remain calm. Say: *"Because our frontend and FastAPI inference run locally in memory, our platform functions flawlessly without external cloud latency."* | Don't panic or refresh the browser frantically. |
@@ -411,7 +355,7 @@ journey
 > *(Note for presenters: the pipeline currently drops only `EmployeeCount`, `Over18`, `StandardHours`, and `EmployeeNumber`. Do not claim demographics are excluded.)*
 
 #### Q2: "How is this different from existing HR tools like Workday or BambooHR?"
-> **Winning Answer:** *"Existing HR systems are systems of record—they store static records and tell you who resigned last month. RetentionAI is a **system of intelligence and intervention**. We provide real-time ML flight probabilities, an interactive What-If Simulator that models financial ROI before spending budget, and an AI Copilot that drafts personalized 1-on-1 manager talking points."*
+> **Winning Answer:** *"Existing HR systems are systems of record—they store static records and tell you who resigned last month. RetentionAI is a **system of intelligence and intervention**. We provide real-time ML flight probabilities, what-if levers on every profile that model the financial return before any budget is spent, and an AI Copilot that drafts personalized 1-on-1 manager talking points."*
 
 #### Q3: "Can the model handle new data or different industries?"
 > **Winning Answer:** *"Yes. The training pipeline in `ml_pipeline.py` is fully scripted: point it at a new CSV with the same columns, run it, and it refits all five models, picks the champion, and saves the model, preprocessor, and metrics that the API loads at startup. Wiring that into a one-click upload-and-retrain flow in the UI is next on our roadmap."*
@@ -460,13 +404,17 @@ Retention-AI/
 │   └── requirements.txt         # FastAPI, scikit-learn, joblib, pandas dependencies
 └── frontend/
     ├── src/
-    │   ├── App.jsx              # Main React application & all 8 view controllers
-    │   ├── App.css              # Custom design system (Dark & Light tokens)
-    │   ├── index.css            # Base typography & CSS resets
+    │   ├── App.jsx              # App shell: top bar, routing, roles, overlays
+    │   ├── App.css              # Design tokens (light & dark) and all component styles
+    │   ├── index.css            # CSS resets
     │   ├── main.jsx             # React DOM root entry point
+    │   ├── lib.js               # API helpers, roles, formatting, lever presets
+    │   ├── useWorkforce.js      # Loads all API data, offline fallback, saving plans
+    │   ├── pages/               # Overview, People, Plans, Model
+    │   ├── components/          # Shared UI (avatar, risk pill, modal) and overlays (Copilot, alerts, 1-on-1)
     │   └── data/
     │       ├── offlineSnapshot.json # Offline fallback: real API output, regenerated by backend/export_offline_snapshot.py
     │       └── playbook.js      # Retention policy playbook content
-    ├── package.json             # React 19, Vite, Lucide, Recharts dependencies
+    ├── package.json             # React 19, Vite, Lucide dependencies
     └── vite.config.js           # Vite development server configuration
 ```

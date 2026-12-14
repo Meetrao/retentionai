@@ -6,7 +6,7 @@
 RetentionAI is an **enterprise‑grade SaaS** that predicts, diagnoses, and mitigates employee turnover before it happens. Using a soft‑voting ensemble of machine‑learning models trained on real HR data, it delivers:
 - Real‑time attrition risk scores for every employee.
 - Explainable primary risk drivers (compensation, burnout, promotion lag, etc.).
-- An interactive **What‑If Simulator** that lets managers apply levers (salary bump, overtime cap, remote days, bonuses, fast‑track promotion) and instantly see the predicted risk reduction and financial ROI.
+- **What‑if levers on every employee profile** that let managers apply changes (salary bump, overtime cap, remote days, bonuses, fast‑track promotion) and instantly see the predicted risk reduction and financial ROI.
 - A **prescriptive playbook** and **intervention tracker** for governance and budgeting.
 
 > 📘 **Comprehensive Presentation & Architecture Guide:** Check out the complete [RetentionAI Master Guide](docs/RETENTION_AI_MASTER_GUIDE.md) for end-to-end system architecture, tab-by-tab walkthrough, 3-minute live pitch script, judge defense Q&A, and mathematically reconciled ROI formulas.
@@ -43,13 +43,11 @@ RetentionAI is an **enterprise‑grade SaaS** that predicts, diagnoses, and miti
 ## ⚙️ Key Features
 | Feature | Description |
 |---|---|
-| **Dashboard KPI cards** | Workforce size, predicted attrition %, high‑risk headcount, financial cost at risk, ROI multiplier |
-| **Department risk heatmap** | Interactive bar chart showing risk distribution per department |
-| **Employee Explorer** | Search, filter, and view 360° diagnostic dossiers |
-| **What‑If Simulator** | Real‑time risk recalculation when adjusting salary, overtime, remote days, bonus, promotion |
-| **Playbook & Tracker** | Prescriptive strategies, budgeted interventions, audit trail |
-| **ML Benchmarks** | Model accuracy, ROC‑AUC, confusion matrix, feature importances, threshold slider |
-| **RBAC** | Three personas (HR Executive, Team Lead, Data Scientist) with role‑specific UI & permissions |
+| **Overview** | Headline (people likely to leave, cost at stake), average risk, return on saved plans, risk by department, a clickable 9‑box of performance against risk |
+| **People** | Searchable, filterable list beside each person's profile: why the model flags them, key facts, 1‑on‑1 talking points, scheduling, Ask Copilot |
+| **Retention plans** | Levers on the profile (pay rise, overtime cap, remote days, bonus, promotion) re‑score the person with the model; save the plan and it appears under Plans with its return, next to the playbook |
+| **Model** | Accuracy, ROC‑AUC, precision, recall, feature importances and held‑out results in plain words |
+| **Role views** | Three roles (HR Executive, Team Lead, Data Analyst) with their own sections; Team Leads propose plans instead of approving them |
 | **Responsive UI** | Works on desktop, tablet, and mobile (media queries & flex layout) |
 
 ---
@@ -126,11 +124,11 @@ All endpoints return JSON and are CORS‑enabled for the React frontend.
 ---
 
 ## 🎨 UI / UX Highlights
-- **Clean, flat design system**: one blue accent, red/orange/yellow/green reserved for risk tiers, Inter with tabular figures, and light and dark themes driven by CSS tokens.
-- **Responsive design** – flexbox and CSS grid adapt to mobile, tablet, and desktop screen sizes.
-- **Lucide icons** throughout, plus a **custom RetentionAI SVG logo** in the sidebar.
-- **Role‑based navigation** – the sidebar only shows tabs permitted for the active role.
-- **Persisted state** – selected tab, theme, and role are stored in `localStorage`; refreshing the page retains the exact view.
+- **People-first layout**: four sections in a top bar (Overview, People, Plans, Model). The People workspace keeps the list beside the selected profile, so finding someone, understanding why they might leave and testing a plan happen on one screen.
+- **Calm, Stripe-like styling**: white surfaces with thin borders, a deep navy headline band, ultramarine for bars, buttons and active states, and red only for critical risk. Geist is the only typeface. Light and dark themes come from CSS tokens.
+- **Responsive design**: on phones the People list and profile become two screens with a back button.
+- **Shareable URLs**: every view has its own hash route (for example `#/people/EMP-1939`), so the back button and links work.
+- **Persisted state**: theme and role are stored in `localStorage`, and the URL keeps the current view, so refreshing the page keeps it.
 
 ---
 
