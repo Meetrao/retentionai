@@ -43,6 +43,33 @@ def find_dataset_path():
     raise FileNotFoundError("Could not find HR_Analytics dataset file.")
 
 
+def add_engineered_features(X):
+    """Return a copy of X with the domain features the model was trained on.
+
+    Shared by training and serving (main.py) so a what-if row is engineered
+    exactly like a training row.
+    """
+    X = X.copy()
+    # Tenure to promotion ratio (indicates career stagnation)
+    if 'YearsSinceLastPromotion' in X.columns and 'YearsAtCompany' in X.columns:
+        X['Tenure_Promotion_Lag'] = X['YearsSinceLastPromotion'] / (X['YearsAtCompany'] + 1.0)
+
+    # Income per working year (indicates compensation fairness relative to experience)
+    if 'MonthlyIncome' in X.columns and 'TotalWorkingYears' in X.columns:
+        X['Income_Per_Exp_Year'] = X['MonthlyIncome'] / (X['TotalWorkingYears'] + 1.0)
+
+    # Overtime & Work-Life Balance Burnout Index
+    if 'OverTime' in X.columns and 'WorkLifeBalance' in X.columns:
+        ot_num = (X['OverTime'] == 'Yes').astype(int)
+        X['Burnout_Risk_Index'] = ot_num * (5.0 - X['WorkLifeBalance'])
+
+    # Satisfaction Composite Score
+    sat_cols = [c for c in ['JobSatisfaction', 'EnvironmentSatisfaction', 'RelationshipSatisfaction'] if c in X.columns]
+    if sat_cols:
+        X['Overall_Satisfaction'] = X[sat_cols].mean(axis=1)
+    return X
+
+
 def load_and_preprocess_data(file_path=None):
     """Load dataset, clean constant columns, and engineer predictive domain features."""
     if file_path is None:
@@ -65,27 +92,8 @@ def load_and_preprocess_data(file_path=None):
                 break
                 
     y = df_clean[target_col].map({'Yes': 1, 'No': 0, 1: 1, 0: 0}).astype(int)
-    X = df_clean.drop(columns=[target_col]).copy()
-    
-    # 3. Domain Feature Engineering
-    # Tenure to promotion ratio (indicates career stagnation)
-    if 'YearsSinceLastPromotion' in X.columns and 'YearsAtCompany' in X.columns:
-        X['Tenure_Promotion_Lag'] = X['YearsSinceLastPromotion'] / (X['YearsAtCompany'] + 1.0)
-        
-    # Income per working year (indicates compensation fairness relative to experience)
-    if 'MonthlyIncome' in X.columns and 'TotalWorkingYears' in X.columns:
-        X['Income_Per_Exp_Year'] = X['MonthlyIncome'] / (X['TotalWorkingYears'] + 1.0)
-        
-    # Overtime & Work-Life Balance Burnout Index
-    if 'OverTime' in X.columns and 'WorkLifeBalance' in X.columns:
-        ot_num = (X['OverTime'] == 'Yes').astype(int)
-        X['Burnout_Risk_Index'] = ot_num * (5.0 - X['WorkLifeBalance'])
-        
-    # Satisfaction Composite Score
-    sat_cols = [c for c in ['JobSatisfaction', 'EnvironmentSatisfaction', 'RelationshipSatisfaction'] if c in X.columns]
-    if sat_cols:
-        X['Overall_Satisfaction'] = X[sat_cols].mean(axis=1)
-    
+    X = add_engineered_features(df_clean.drop(columns=[target_col]))
+
     # Identify numerical and categorical columns robustly using pandas api
     categorical_cols = [c for c in X.columns if not pd.api.types.is_numeric_dtype(X[c])]
     numerical_cols = [c for c in X.columns if pd.api.types.is_numeric_dtype(X[c])]

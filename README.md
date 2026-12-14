@@ -56,7 +56,7 @@ RetentionAI is an **enterprise‑grade SaaS** that predicts, diagnoses, and miti
 
 ## 📦 Installation & Quick Start
 ### Prerequisites
-- **Python 3.13** (or newer)
+- **Python 3.13** (the saved model needs scikit-learn 1.9.0, which has no build for Python 3.15)
 - **Node 20+**
 - **macOS / Linux** (the provided scripts work on both)
 

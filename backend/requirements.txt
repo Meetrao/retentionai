@@ -3,7 +3,7 @@ uvicorn>=0.28.0
 pydantic>=2.0.0
 pandas>=2.0.0
 numpy>=1.24.0
-scikit-learn>=1.4.0
+scikit-learn==1.9.0  # must match the version that pickled best_model.joblib / preprocessor.joblib (no wheel for Python 3.15; tested on 3.13)
 xgboost>=2.0.0
 cryptography>=42.0.0
 bcrypt>=4.0.0

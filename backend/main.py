@@ -1,14 +1,17 @@
 import os
+import re
 import json
 import joblib
 import numpy as np
 import pandas as pd
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Tuple
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-app = FastAPI(title="RetentionAI Backend & ML Service", version="2.0.0")
+from ml_pipeline import add_engineered_features
+
+app =FastAPI(title="RetentionAI Backend & ML Service", version="2.0.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -33,6 +36,40 @@ preprocessor = None
 metrics_data = {}
 cached_df = None
 cached_scored_employees = []
+# Model input row (dataset columns, before feature engineering) per employee id.
+# The simulator edits a copy of it; a committed intervention replaces it.
+employee_feature_rows: Dict[str, Dict[str, Any]] = {}
+
+# The API shows CTC as MonthlyIncome * 12 * 40 (see init_service); lever amounts
+# in rupees are converted back into dataset MonthlyIncome units with this.
+INR_PER_MONTHLY_INCOME_UNIT_PER_YEAR = 12 * 40
+OVERTIME_THRESHOLD_HOURS = 20  # above this many hrs/month counts as OverTime = 'Yes'
+# A package with no raise or bonus (e.g. an overtime cap) is still costed at this
+# administrative allocation, in the simulator and in the intervention log alike.
+MIN_PACKAGE_COST_INR = 75000
+WORK_DAYS_PER_WEEK = 5
+
+
+def risk_tier(score_pct: int) -> str:
+    if score_pct >= 75:
+        return "Critical"
+    if score_pct >= 60:
+        return "High"
+    if score_pct >= 35:
+        return "Medium"
+    return "Low"
+
+
+def predict_risk_pct(X_raw: pd.DataFrame) -> np.ndarray:
+    """Attrition probability (0-100, rounded) from the champion model for dataset rows."""
+    X_proc = preprocessor.transform(add_engineered_features(X_raw))
+    if hasattr(model, "predict_proba"):
+        probas = model.predict_proba(X_proc)[:, 1]
+    elif hasattr(model, "decision_function"):
+        probas = 1 / (1 + np.exp(-model.decision_function(X_proc)))
+    else:
+        probas = model.predict(X_proc)
+    return np.rint(np.asarray(probas, dtype=float) * 100).astype(int)
 
 # Realistic Indian name mappings for employees
 INDIAN_FIRST_NAMES = [
@@ -84,48 +121,18 @@ def init_service():
         drop_cols = ['EmployeeCount', 'Over18', 'StandardHours', 'EmployeeNumber']
         existing_drop = [c for c in drop_cols if c in df.columns]
         df_clean = df.drop(columns=existing_drop).copy()
-        
-        # Add engineered features
-        if 'YearsSinceLastPromotion' in df_clean.columns and 'YearsAtCompany' in df_clean.columns:
-            df_clean['Tenure_Promotion_Lag'] = df_clean['YearsSinceLastPromotion'] / (df_clean['YearsAtCompany'] + 1.0)
-        if 'MonthlyIncome' in df_clean.columns and 'TotalWorkingYears' in df_clean.columns:
-            df_clean['Income_Per_Exp_Year'] = df_clean['MonthlyIncome'] / (df_clean['TotalWorkingYears'] + 1.0)
-        if 'OverTime' in df_clean.columns and 'WorkLifeBalance' in df_clean.columns:
-            df_clean['Burnout_Risk_Index'] = (df_clean['OverTime'] == 'Yes').astype(int) * (5.0 - df_clean['WorkLifeBalance'])
-        sat_cols = [c for c in ['JobSatisfaction', 'EnvironmentSatisfaction', 'RelationshipSatisfaction'] if c in df_clean.columns]
-        if sat_cols:
-            df_clean['Overall_Satisfaction'] = df_clean[sat_cols].mean(axis=1)
+        cached_df = add_engineered_features(df_clean)
 
-        cached_df = df_clean.copy()
-        
         # Compute ML Risk Predictions for each employee
-        target_col = 'Attrition' if 'Attrition' in df_clean.columns else None
-        X_all = df_clean.drop(columns=[target_col]) if target_col else df_clean.copy()
-        X_proc = preprocessor.transform(X_all)
-        
-        if hasattr(model, "predict_proba"):
-            risk_probas = model.predict_proba(X_proc)[:, 1]
-        elif hasattr(model, "decision_function"):
-            scores = model.decision_function(X_proc)
-            risk_probas = 1 / (1 + np.exp(-scores))
-        else:
-            risk_probas = model.predict(X_proc)
+        X_all = df_clean.drop(columns=['Attrition']) if 'Attrition' in df_clean.columns else df_clean.copy()
+        risk_scores = predict_risk_pct(X_all)
+        feature_records = X_all.to_dict(orient='records')
 
         # Build Rich Scored Employee Objects with INR conversions
         scored_list = []
         for i, row in df.iterrows():
-            prob = float(risk_probas[i])
-            score_pct = int(round(prob * 100))
-            
-            # Risk Tier
-            if score_pct >= 75:
-                tier = "Critical"
-            elif score_pct >= 60:
-                tier = "High"
-            elif score_pct >= 35:
-                tier = "Medium"
-            else:
-                tier = "Low"
+            score_pct = int(risk_scores[i])
+            tier = risk_tier(score_pct)
 
             # Derive Drivers
             drivers = []
@@ -151,6 +158,7 @@ def init_service():
             annual_ctc_inr = int(monthly_income_usd * 12 * 40) # benchmark scaling
             
             emp_num = row.get('EmployeeNumber', 1000 + i)
+            employee_feature_rows[f"EMP-{emp_num}"] = feature_records[i]
             scored_list.append({
                 "id": f"EMP-{emp_num}",
                 "name": full_name,
@@ -204,14 +212,23 @@ def get_workforce_kpis():
     
     # Financial Cost at Risk (~1.5x salary for at-risk employees)
     total_cost_at_risk = sum(int(e['salary'] * 1.5 * (e['riskScore'] / 100)) for e in high_critical)
-    
+
+    # Retention ROI: model-predicted replacement cost avoided across every logged
+    # intervention, divided by what those packages cost.
+    total_spend = sum(i['costInr'] for i in cached_interventions)
+    total_avoided = sum(i.get('savingsInr', 0) for i in cached_interventions)
+    roi = f"{total_avoided / total_spend:.1f}x" if total_spend else "n/a"
+
     return {
         "total_workforce": total,
         "predicted_attrition_rate": f"{avg_risk}%",
         "high_risk_headcount": len(high_critical),
         "cost_at_risk_inr": total_cost_at_risk,
         "cost_at_risk_formatted": f"₹{(total_cost_at_risk / 10000000):.2f} Cr",
-        "retention_roi_multiplier": "4.8x"
+        "retention_roi_multiplier": roi,
+        "intervention_count": len(cached_interventions),
+        "protected_savings_inr": total_avoided,
+        "protected_savings_formatted": f"₹{(total_avoided / 10000000):.2f} Cr" if total_avoided >= 10000000 else f"₹{(total_avoided / 100000):.1f} Lakhs"
     }
 
 
@@ -244,6 +261,9 @@ def get_department_breakdown():
             "avgSalary": int(data["totalSalary"] / count),
             "attritionForecast": f"{avg_risk}%"
         })
+    return res
+
+
 @app.get("/api/matrix")
 def get_talent_matrix(department: Optional[str] = None):
     """
@@ -523,16 +543,19 @@ def get_risk_anomaly_alerts():
         })
 
     # 5. Mitigation Milestone Notifications
-    alerts.append({
-        "id": "alert-milestone-01",
-        "category": "Milestones",
-        "severity": "success",
-        "title": "Intervention Approved: Base Calibration Executed",
-        "message": "Retention package for Aarav Sharma (+12% base CTC, overtime cap) successfully logged. Predicted risk reduced by 46 points.",
-        "timestamp": "Today",
-        "department": "Sales",
-        "read": False
-    })
+    approved = next((i for i in cached_interventions if i['status'] == "Approved"), None)
+    if approved:
+        alerts.append({
+            "id": f"alert-milestone-{approved['id']}",
+            "category": "Milestones",
+            "severity": "success",
+            "title": "Intervention Approved",
+            "message": f"Retention package for {approved['name']} ({approved['action']}) successfully logged. "
+                       f"Predicted risk reduced by {approved['riskBefore'] - approved['riskAfter']} points.",
+            "timestamp": approved['date'],
+            "department": approved['department'],
+            "read": False
+        })
 
     return {
         "total": len(alerts),
@@ -550,42 +573,114 @@ class SimulationRequest(BaseModel):
     bonus_inr: float = 0.0
 
 
+def apply_levers(row: Dict[str, Any], req) -> Tuple[Dict[str, Any], Dict[str, Dict[str, Any]]]:
+    """Translate retention levers into changes to the employee's model input row.
+
+    Returns the edited row and {feature: {"from", "to"}} for each changed input.
+    The dataset has no remote-work column, so remote days act through commute:
+    DistanceFromHome is scaled by the share of the week still spent in the office.
+    """
+    new = dict(row)
+    if 'MonthlyIncome' in new:
+        income = float(new['MonthlyIncome']) * (1 + req.salary_delta_pct / 100.0)
+        income += req.bonus_inr / INR_PER_MONTHLY_INCOME_UNIT_PER_YEAR
+        new['MonthlyIncome'] = max(0.0, income)
+    if 'OverTime' in new:
+        new['OverTime'] = 'Yes' if req.overtime_hours > OVERTIME_THRESHOLD_HOURS else 'No'
+    if req.promotion_fast_track and 'YearsSinceLastPromotion' in new:
+        new['YearsSinceLastPromotion'] = 0
+    if 'DistanceFromHome' in new:
+        remote = min(max(req.remote_days, 0), WORK_DAYS_PER_WEEK)
+        new['DistanceFromHome'] = float(new['DistanceFromHome']) * (WORK_DAYS_PER_WEEK - remote) / WORK_DAYS_PER_WEEK
+
+    changed = {}
+    for k in new:
+        before, after = row[k], new[k]
+        if isinstance(before, (int, float, np.integer, np.floating)):
+            if abs(float(after) - float(before)) > 1e-9:
+                changed[k] = {"from": round(float(before), 2), "to": round(float(after), 2)}
+        elif after != before:
+            changed[k] = {"from": before, "to": after}
+    return new, changed
+
+
+def package_cost_inr(emp: Dict[str, Any], req) -> int:
+    """Annual cost of a retention package: raise plus bonus, or the minimum allocation if that is not positive."""
+    cost = int(emp['salary'] * (req.salary_delta_pct / 100.0) + req.bonus_inr)
+    return cost if cost > 0 else MIN_PACKAGE_COST_INR
+
+
+def simulate_with_model(emp_id: str, req) -> Dict[str, Any]:
+    """Score the employee's current row and the lever-adjusted row with the champion model."""
+    row = employee_feature_rows[emp_id]
+    new_row, changed = apply_levers(row, req)
+    base_score, simulated_score = (int(s) for s in predict_risk_pct(pd.DataFrame([row, new_row])))
+    return {"base": base_score, "simulated": simulated_score, "new_row": new_row, "changed": changed}
+
+
+def cohort_lever_effects(emps: List[Dict[str, Any]], **levers) -> Optional[Dict[str, Any]]:
+    """Model-measured effect of one lever setting on a group of employees.
+
+    Every lever not given is held at the employee's current state, so the result
+    isolates the levers passed in. Returns per-employee risk changes (simulated
+    minus current, in points; negative = lower risk) alongside the employees, or
+    None if the group is empty.
+    """
+    pairs = []
+    for e in emps:
+        row = employee_feature_rows.get(e['id'])
+        if row is None:
+            continue
+        current = dict(salary_delta_pct=0.0, bonus_inr=0.0, promotion_fast_track=False, remote_days=0,
+                       overtime_hours=35.0 if row.get('OverTime') == 'Yes' else 8.0)
+        req = SimulationRequest(employee_id=e['id'], **{**current, **levers})
+        pairs.append((e, row, apply_levers(row, req)[0]))
+    if not pairs:
+        return None
+    scores = predict_risk_pct(pd.DataFrame([p[1] for p in pairs] + [p[2] for p in pairs]))
+    n = len(pairs)
+    return {"employees": [p[0] for p in pairs], "deltas": (scores[n:] - scores[:n]).tolist()}
+
+
+def avg_effect(effects: Optional[Dict[str, Any]]) -> Optional[float]:
+    if not effects:
+        return None
+    return round(float(np.mean(effects["deltas"])), 1)
+
+
+def describe_effect(avg: Optional[float]) -> str:
+    """Plain wording for an average risk change in points."""
+    if avg is None:
+        return "has no employees to measure in this group"
+    if avg < 0:
+        return f"lowers average risk by **{abs(avg)} points**"
+    if avg == 0:
+        return "does **not change** average risk"
+    return f"**raises** average risk by {avg} points"
+
+
+def effect_label(avg: Optional[float]) -> str:
+    return "n/a" if avg is None else f"{avg:+.1f} pts"
+
+
 @app.post("/api/predict/simulate")
 def simulate_retention_intervention(req: SimulationRequest):
-    """Live inference endpoint: simulates retention levers using the champion model."""
+    """Live inference endpoint: re-scores the employee with the champion model after applying retention levers."""
     emp = next((e for e in cached_scored_employees if e['id'] == req.employee_id), None)
-    if not emp:
-        # Fallback to first employee
-        emp = cached_scored_employees[0]
+    if not emp or emp['id'] not in employee_feature_rows:
+        raise HTTPException(status_code=404, detail="Employee not found")
 
-    base_score = emp['riskScore']
-    
-    # ML Feature delta simulation weights derived from model coefficients
-    salary_impact = req.salary_delta_pct * 1.8
-    ot_impact = (emp['overtimeHoursMonth'] - req.overtime_hours) * 0.9
-    remote_impact = (req.remote_days - 2) * 4.0
-    promo_impact = 14.0 if req.promotion_fast_track else 0.0
-    bonus_impact = (req.bonus_inr / 50000.0) * 1.5
-
-    simulated_score = int(round(base_score - salary_impact - ot_impact - remote_impact - promo_impact - bonus_impact))
-    simulated_score = max(6, min(95, simulated_score))
-
-    if simulated_score >= 75:
-        tier = "Critical"
-    elif simulated_score >= 60:
-        tier = "High"
-    elif simulated_score >= 35:
-        tier = "Medium"
-    else:
-        tier = "Low"
+    sim = simulate_with_model(emp['id'], req)
+    base_score = sim["base"]
+    simulated_score = sim["simulated"]
+    tier = risk_tier(simulated_score)
 
     replacement_cost = int(emp['salary'] * 1.5)
     delta_risk = max(0, base_score - simulated_score)
     cost_savings = int(replacement_cost * (delta_risk / 100.0))
-    package_cost = int(emp['salary'] * (req.salary_delta_pct / 100.0) + req.bonus_inr)
-    eff_cost = package_cost if package_cost > 0 else 50000
-    risk_adjusted_roi = round(cost_savings / eff_cost, 1)
-    gross_roi = round(replacement_cost / eff_cost, 1)
+    package_cost = package_cost_inr(emp, req)
+    risk_adjusted_roi = round(cost_savings / package_cost, 1)
+    gross_roi = round(replacement_cost / package_cost, 1)
 
     return {
         "employee_id": req.employee_id,
@@ -597,45 +692,14 @@ def simulate_retention_intervention(req: SimulationRequest):
         "replacement_cost_avoided_inr": cost_savings,
         "package_cost_inr": package_cost,
         "roi_multiplier": f"{risk_adjusted_roi}x",
-        "gross_roi_multiplier": f"{gross_roi}x"
+        "gross_roi_multiplier": f"{gross_roi}x",
+        "model": metrics_data.get("active_model", "champion model"),
+        "model_inputs_changed": sim["changed"]
     }
 
 
-# In-Memory Intervention Commitments & Audit Store
-cached_interventions = [
-    {
-        "id": "INT-101",
-        "empId": "EMP-1",
-        "name": "Aarav Sharma",
-        "department": "Sales",
-        "role": "Sales Executive",
-        "action": "Base Salary Calibration (+12%) & On-Call Cap",
-        "costInr": 345000,
-        "riskBefore": 80,
-        "riskAfter": 38,
-        "date": "Today",
-        "status": "Approved",
-        "roiMultiplier": "4.8x",
-        "grossRoiMultiplier": "12.0x",
-        "notes": "Fast-tracked retention package approved to prevent key account disruption."
-    },
-    {
-        "id": "INT-102",
-        "empId": "EMP-4",
-        "name": "Vikram Gupta",
-        "department": "Research & Development",
-        "role": "Research Scientist",
-        "action": "Fast-Track Promotion Milestone & Workload Balancing",
-        "costInr": 180000,
-        "riskBefore": 76,
-        "riskAfter": 35,
-        "date": "Yesterday",
-        "status": "In Progress",
-        "roiMultiplier": "4.1x",
-        "grossRoiMultiplier": "10.0x",
-        "notes": "Promotion to Senior Scientist scheduled for next sprint cycle."
-    }
-]
+# In-Memory Intervention Commitments & Audit Store (seeded at the end of this module)
+cached_interventions: List[Dict[str, Any]] = []
 
 
 class CommitInterventionRequest(BaseModel):
@@ -667,28 +731,13 @@ def get_interventions():
     }
 
 
-@app.post("/api/interventions/commit")
-def commit_intervention(req: CommitInterventionRequest):
-    """Commits a simulated retention package into the live audit log."""
-    emp = next((e for e in cached_scored_employees if e['id'] == req.employee_id), None)
-    if not emp:
-        raise HTTPException(status_code=404, detail="Employee not found")
+def record_intervention(emp: Dict[str, Any], req: "CommitInterventionRequest", date: str = "Just now") -> Dict[str, Any]:
+    """Score a retention package with the champion model, log it, and put it into effect."""
+    sim = simulate_with_model(emp['id'], req)
+    base_score = sim["base"]
+    simulated_score = sim["simulated"]
 
-    base_score = emp['riskScore']
-    salary_impact = req.salary_delta_pct * 1.8
-    ot_impact = (emp['overtimeHoursMonth'] - req.overtime_hours) * 0.9
-    remote_impact = (req.remote_days - 2) * 4.0
-    promo_impact = 14.0 if req.promotion_fast_track else 0.0
-    bonus_impact = (req.bonus_inr / 50000.0) * 1.5
-
-    simulated_score = int(round(base_score - salary_impact - ot_impact - remote_impact - promo_impact - bonus_impact))
-    simulated_score = max(6, min(95, simulated_score))
-
-    # Calculate investment cost
-    annual_salary_increase = int(emp['salary'] * (req.salary_delta_pct / 100.0))
-    total_cost = int(annual_salary_increase + req.bonus_inr)
-    if total_cost == 0:
-        total_cost = 75000  # baseline administrative allocation
+    total_cost = package_cost_inr(emp, req)
 
     actions = []
     if req.salary_delta_pct > 0:
@@ -703,26 +752,25 @@ def commit_intervention(req: CommitInterventionRequest):
         actions.append(f"₹{(req.bonus_inr/100000.0):.1f}L Bonus")
 
     action_summary = req.action_summary or (", ".join(actions) if actions else "Custom Retention Policy")
-    
+
     replacement_cost = int(emp['salary'] * 1.5)
     delta_risk = max(0, base_score - simulated_score)
     expected_savings = int(replacement_cost * (delta_risk / 100.0))
-    eff_cost = total_cost if total_cost > 0 else 50000
-    computed_roi = round(expected_savings / eff_cost, 1)
-    gross_roi = round(replacement_cost / eff_cost, 1)
+    computed_roi = round(expected_savings / total_cost, 1)
+    gross_roi = round(replacement_cost / total_cost, 1)
 
-    new_id = f"INT-{100 + len(cached_interventions) + 1}"
     record = {
-        "id": new_id,
+        "id": f"INT-{100 + len(cached_interventions) + 1}",
         "empId": emp['id'],
         "name": emp['name'],
         "department": emp['department'],
         "role": emp['role'],
         "action": action_summary,
         "costInr": total_cost,
+        "savingsInr": expected_savings,
         "riskBefore": base_score,
         "riskAfter": simulated_score,
-        "date": "Just now",
+        "date": date,
         "status": req.status or "Approved",
         "roiMultiplier": f"{computed_roi}x",
         "grossRoiMultiplier": f"{gross_roi}x",
@@ -730,15 +778,22 @@ def commit_intervention(req: CommitInterventionRequest):
     }
 
     cached_interventions.insert(0, record)
+    # The levers are now in effect: later simulations start from the adjusted row.
+    employee_feature_rows[emp['id']] = sim["new_row"]
     emp['status'] = "Mitigation Active"
     emp['riskScore'] = simulated_score
-    if simulated_score < 35:
-        emp['riskTier'] = "Low"
-    elif simulated_score < 60:
-        emp['riskTier'] = "Medium"
-    else:
-        emp['riskTier'] = "High"
+    emp['riskTier'] = risk_tier(simulated_score)
+    return record
 
+
+@app.post("/api/interventions/commit")
+def commit_intervention(req: CommitInterventionRequest):
+    """Commits a simulated retention package into the live audit log."""
+    emp = next((e for e in cached_scored_employees if e['id'] == req.employee_id), None)
+    if not emp or emp['id'] not in employee_feature_rows:
+        raise HTTPException(status_code=404, detail="Employee not found")
+
+    record = record_intervention(emp, req)
     return {
         "status": "success",
         "message": f"Retention package successfully committed for {emp['name']}.",
@@ -877,9 +932,15 @@ def copilot_query(req: CopilotRequest):
         matched_emp = next((e for e in cached_scored_employees if e['id'].lower() == req.context_employee_id.lower()), None)
     
     if not matched_emp:
-        # Check if query contains an EMP ID or exact full name
+        # An EMP ID must match as a whole token ("emp-1" must not match inside "emp-1939"),
+        # and IDs are checked across everyone before any name is.
+        for token in re.findall(r'\bemp-\d+\b', q):
+            matched_emp = next((e for e in cached_scored_employees if e['id'].lower() == token), None)
+            if matched_emp:
+                break
+    if not matched_emp:
         for e in cached_scored_employees:
-            if e['id'].lower() in q or e['name'].lower() in q:
+            if e['name'].lower() in q:
                 matched_emp = e
                 break
 
@@ -1000,6 +1061,9 @@ def copilot_query(req: CopilotRequest):
     if any(k in q for k in ['overtime', 'burnout', 'work-life', 'work life', 'hours', 'strain']):
         ot_risks = [e for e in at_risk if e['overtimeHoursMonth'] > 20]
         ot_risks.sort(key=lambda x: x['riskScore'], reverse=True)
+        ot_cap_effect = avg_effect(cohort_lever_effects(ot_risks, overtime_hours=10))
+        remote_effect = avg_effect(cohort_lever_effects(ot_risks, remote_days=2))
+        avg_ot = round(sum(e['overtimeHoursMonth'] for e in ot_risks) / len(ot_risks)) if ot_risks else 0
 
         answer = (
             f"### Burnout & Overtime Risk Analysis\n\n"
@@ -1009,7 +1073,8 @@ def copilot_query(req: CopilotRequest):
             f"\n#### Recommended Interventions:\n"
             f"1. Cap overtime hours to ≤12 hrs/month per employee.\n"
             f"2. Add 2 hybrid/remote flex days per week to restore work-life balance.\n"
-            f"3. Simulating an overtime reduction to 10 hrs reduces average risk across this cohort by **18-24 percentage points**."
+            f"3. Re-scored with the champion model, cutting overtime to 10 hrs {describe_effect(ot_cap_effect)} "
+            f"across this cohort; 2 remote days on their own {describe_effect(remote_effect)}."
         )
 
         return {
@@ -1019,8 +1084,8 @@ def copilot_query(req: CopilotRequest):
             "answer": answer,
             "metrics": [
                 {"label": "Vulnerable Headcount", "value": f"{len(ot_risks)} Staff", "badge": "Critical"},
-                {"label": "Avg Overtime", "value": "35 hrs/mo", "badge": "Warning"},
-                {"label": "Expected Risk Drop", "value": "-22%", "badge": "Success"}
+                {"label": "Avg Overtime", "value": f"{avg_ot} hrs/mo", "badge": "Warning"},
+                {"label": "Overtime Cap Effect", "value": effect_label(ot_cap_effect), "badge": "Success"}
             ],
             "employees": ot_risks[:5],
             "recommendations": [
@@ -1039,6 +1104,8 @@ def copilot_query(req: CopilotRequest):
     if any(k in q for k in ['promotion', 'stagnant', 'tenure', 'lag', 'career growth']):
         promo_risks = [e for e in at_risk if e['lastPromotionMonths'] >= 36]
         promo_risks.sort(key=lambda x: x['riskScore'], reverse=True)
+        promo_effect = avg_effect(cohort_lever_effects(promo_risks, promotion_fast_track=True))
+        avg_lag = round(sum(e['lastPromotionMonths'] for e in promo_risks) / len(promo_risks)) if promo_risks else 0
 
         answer = (
             f"### Promotion Lag & Career Progression Bottleneck\n\n"
@@ -1047,7 +1114,8 @@ def copilot_query(req: CopilotRequest):
             + "".join([f"- **{e['name']}** ({e['role']}) – **{e['lastPromotionMonths']} months** since last promotion (Risk: **{e['riskScore']}%**).\n" for e in promo_risks[:4]]) +
             f"\n#### Recommended Actions:\n"
             f"1. Conduct fast-track promotion eligibility reviews during the upcoming quarterly cycle.\n"
-            f"2. Simulating a fast-track promotion drops flight probability by **~14 percentage points** on average."
+            f"2. Re-scored with the champion model, a fast-track promotion on its own {describe_effect(promo_effect)} "
+            f"for this group. Pair it with workload and compensation levers in the What-If Simulator."
         )
 
         return {
@@ -1057,8 +1125,8 @@ def copilot_query(req: CopilotRequest):
             "answer": answer,
             "metrics": [
                 {"label": "Stagnant Headcount", "value": f"{len(promo_risks)} Staff", "badge": "Warning"},
-                {"label": "Avg Lag Time", "value": "42 Months", "badge": "Critical"},
-                {"label": "Promotion Impact", "value": "-14% Risk", "badge": "Success"}
+                {"label": "Avg Lag Time", "value": f"{avg_lag} Months", "badge": "Critical"},
+                {"label": "Promotion Effect", "value": effect_label(promo_effect), "badge": "Success"}
             ],
             "employees": promo_risks[:5],
             "recommendations": [
@@ -1110,6 +1178,34 @@ def copilot_query(req: CopilotRequest):
 
     # Scenario F: General Executive Summary / Default Reasoning
     cost_cr = sum(int(e['salary'] * 1.5 * (e['riskScore'] / 100)) for e in at_risk) / 10000000.0
+
+    # Lever effects measured with the champion model on the at-risk cohorts they target.
+    below_market = [e for e in at_risk if e['salaryMarketRatio'] < 1.0]
+    overworked = [e for e in at_risk if e['overtimeHoursMonth'] > OVERTIME_THRESHOLD_HOURS]
+    stagnant = [e for e in at_risk if e['lastPromotionMonths'] >= 36]
+    merit = cohort_lever_effects(below_market, salary_delta_pct=10)
+    merit_effect = avg_effect(merit)
+    if merit:
+        # Same ROI formula as the What-If Simulator: replacement cost avoided / raise cost.
+        avoided = sum(e['salary'] * 1.5 * max(0, -d) / 100.0 for e, d in zip(merit["employees"], merit["deltas"]))
+        raise_cost = sum(e['salary'] * 0.10 for e in merit["employees"])
+        merit_roi = f"{avoided / raise_cost:.1f}x" if raise_cost else "n/a"
+    else:
+        merit_roi = "n/a"
+    ot_effect = avg_effect(cohort_lever_effects(overworked, overtime_hours=15))
+    promo_effect = avg_effect(cohort_lever_effects(stagnant, promotion_fast_track=True))
+
+    levers = [
+        (ot_effect, f"**Overtime Guardrails:** Capping monthly overtime at 15 hours {describe_effect(ot_effect)} "
+                    f"for the {len(overworked)} at-risk employees working overtime."),
+        (promo_effect, f"**Promotion Velocity:** A fast-track promotion {describe_effect(promo_effect)} "
+                       f"for the {len(stagnant)} at-risk employees waiting 3+ years."),
+        (merit_effect, f"**Targeted Merit Adjustments:** A 10% raise {describe_effect(merit_effect)} "
+                       f"for the {len(below_market)} at-risk employees paid below market, a **{merit_roi} risk-adjusted ROI**."),
+    ]
+    levers.sort(key=lambda lv: lv[0] if lv[0] is not None else float('inf'))
+    lever_lines = "".join(f"{i}. {text}\n" for i, (_, text) in enumerate(levers, 1))
+
     answer = (
         f"### Executive Workforce Retention Intelligence\n\n"
         f"**RetentionAI Champion Model Diagnostics:**\n"
@@ -1117,10 +1213,8 @@ def copilot_query(req: CopilotRequest):
         f"- **Predicted Attrition Rate:** **{avg_risk}%** company-wide baseline.\n"
         f"- **Critical & High Flight Risks:** **{len(at_risk)} employees** ({round(len(at_risk)/total*100, 1)}% of workforce).\n"
         f"- **Financial Cost at Risk:** **₹{cost_cr:.2f} Crores** in projected replacement, recruiting, and lost productivity costs.\n\n"
-        f"#### Strategic Levers with Highest ROI:\n"
-        f"1. **Targeted Merit Adjustments:** 8-12% salary correction for top performers with below-market comp ratio yields a **3.8x - 4.8x ROI**.\n"
-        f"2. **Overtime Guardrails:** Capping monthly overtime below 15 hours slashes immediate burnout flight probability by ~20%.\n"
-        f"3. **Promotion Velocity:** Resolving 3+ year promotion stagnation delivers a 14% risk drop."
+        f"#### Strategic Levers, Ranked by Model-Measured Effect:\n"
+        + lever_lines
     )
 
     return {
@@ -1144,7 +1238,32 @@ def copilot_query(req: CopilotRequest):
             "Show top 5 flight risks across all departments",
             "Why is Sales experiencing high attrition?",
             "Who is at risk due to overtime and burnout?",
-            "Draft a 1-on-1 retention plan for Priya Sharma"
+            f"Draft a 1-on-1 retention plan for {critical_emps[0]['name'] if critical_emps else 'a critical-risk employee'}"
         ]
     }
 
+
+# Demo audit-log entries, scored by the champion model like any committed package.
+# Listed newest first; recorded in that order so they get INT-101, INT-102.
+SEED_INTERVENTIONS = [
+    (CommitInterventionRequest(
+        employee_id="EMP-1", salary_delta_pct=12, overtime_hours=12, remote_days=0,
+        action_summary="Base Salary Calibration (+12%) & Overtime Cap", status="Approved",
+        manager_notes="Fast-tracked retention package approved to prevent key account disruption."), "Today"),
+    (CommitInterventionRequest(
+        employee_id="EMP-4", promotion_fast_track=True, overtime_hours=10, remote_days=0,
+        action_summary="Fast-Track Promotion Milestone & Workload Balancing", status="In Progress",
+        manager_notes="Promotion review scheduled for the next quarterly cycle."), "Yesterday"),
+]
+
+
+def seed_interventions():
+    for req, date in SEED_INTERVENTIONS:
+        emp = next((e for e in cached_scored_employees if e['id'] == req.employee_id), None)
+        if emp and emp['id'] in employee_feature_rows:
+            record_intervention(emp, req, date=date)
+    # record_intervention puts each entry on top; restore newest-first order.
+    cached_interventions.reverse()
+
+
+seed_interventions()
