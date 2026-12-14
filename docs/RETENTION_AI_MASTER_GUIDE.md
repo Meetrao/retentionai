@@ -6,7 +6,7 @@
 
 ### What Problem Are We Solving?
 Employee attrition is one of the single largest hidden expenses in modern enterprises:
-* **The Financial Cost:** Replacing a skilled knowledge worker costs **1.5× to 2.0× their annual salary** when factoring in recruiting fees, onboarding lag, sign-on bonuses, and lost institutional productivity. For a 1,470-person workforce, a 16% turnover rate represents over **₹35–40 Crores** in annual financial leakage.
+* **The Financial Cost:** Replacing a skilled knowledge worker costs **1.5× to 2.0× their annual salary** when factoring in recruiting fees, onboarding lag, sign-on bonuses, and lost institutional productivity. In our 1,470-person dataset, the 16.1% who left (237 people) represent about **₹82 Crores** in replacement cost at the app's 1.5× CTC benchmark, and the model's current risk scores put **₹34.89 Crores** at risk.
 * **The Operational Blindspot:** Traditional HR relies on *Exit Interviews*—meaning leaders only find out why someone was unhappy *after* they have already resigned. By then, it is too late.
 * **The RetentionAI Solution:** RetentionAI transforms workforce management from **reactive damage control** into **proactive, machine-learning-driven retention**. It predicts flight probability *months in advance*, identifies the exact root-cause drivers (e.g., pay disparity, promotion stagnation, burnout), and gives leadership an interactive simulator to test interventions with quantifiable return on investment (ROI).
 
@@ -62,7 +62,7 @@ flowchart LR
 | **Frontend Framework** | **React 19 + Vite** | Instant Hot Module Replacement (HMR), lightning-fast component rendering, and seamless state reactivity. |
 | **Styling & Aesthetics** | **Vanilla CSS & Tokens** | High-performance CSS custom properties (variables) for instantaneous Dark/Light theme switching, glassmorphism, and responsive grid layouts without Tailwind overhead. |
 | **Icons & Visuals** | **Lucide React + Recharts** | Modern SVG iconography with dynamic, animated charting (Bar, Area, and Distribution graphs). |
-| **Backend API** | **FastAPI (Python 3.13)** | Asynchronous, Pythonic REST API with automatic Swagger OpenAPI documentation, type validation via Pydantic, and sub-20ms response latency. |
+| **Backend API** | **FastAPI (Python 3.13)** | Asynchronous, Pythonic REST API with automatic Swagger OpenAPI documentation, type validation via Pydantic, and model-backed simulations in tens of milliseconds. |
 | **Data Engine & ML** | **Scikit-Learn, Pandas, NumPy** | Industry gold standard for tabular classification pipelines, feature transformations, and ensemble voting models. |
 | **Database & Security** | **SQLite + Cryptography (Fernet)** | Zero-configuration local relational database with AES-128 encryption for sensitive employee compensation and emails. |
 
@@ -92,7 +92,7 @@ Instead of betting on a single algorithm, RetentionAI deploys a **Soft-Voting En
 
 ```mermaid
 graph TD
-    Input["Preprocessed Employee Features (38 Features)"] --> M1["Logistic Regression (Weight: 3)<br/>Calibrated Log-Odds Baseline"]
+    Input["Preprocessed Employee Features (55 Features after One-Hot Encoding)"] --> M1["Logistic Regression (Weight: 3)<br/>Calibrated Log-Odds Baseline"]
     Input --> M2["HistGradientBoosting (Weight: 2)<br/>Non-Linear Tree Interactions"]
     Input --> M3["Multi-Layer Perceptron (Weight: 2)<br/>Deep Feature Interdependencies"]
     Input --> M4["Random Forest (Weight: 1)<br/>Bagged Decision Trees"]
@@ -104,13 +104,15 @@ graph TD
     M4 --> Vote
     M5 --> Vote
 
-    Vote --> Output["Predicted Flight Probability (0% to 100%)<br/>Risk Tier: Critical (≥80%) | High (60-79%) | Medium (35-59%) | Low (<35%)"]
+    Vote --> Output["Predicted Flight Probability (0% to 100%)<br/>Risk Tier: Critical (≥75%) | High (60-74%) | Medium (35-59%) | Low (<35%)"]
 ```
 
 ### 2.4 Model Performance Metrics
-* **Accuracy:** **86.05%** (Outperforms baseline single-tree models)
-* **ROC-AUC Score:** **0.811** (Exceptional separation between retained employees and flight risks)
-* **Inference Speed:** **< 20 milliseconds** per simulation (cached in FastAPI memory)
+* **Accuracy:** **86.05%** on the 294-employee held-out test set (Outperforms baseline single-tree models)
+* **ROC-AUC Score:** **0.811** (Strong separation between retained employees and flight risks)
+* **Precision / Recall:** **57.5% / 48.9%**: of the employees it flags, 57.5% actually left; it catches about half of all leavers.
+* **Inference Speed:** about **50–60 milliseconds** per What-If simulation (the ensemble re-scores the employee before and after the levers; measured in-process)
+* **Average predicted flight probability:** **27.9%**, above the dataset's historical **16.1%** attrition. Several base models are trained with balanced class weights, which pushes predicted probabilities above the real base rate; read it as a relative risk signal, not a forecast of next year's attrition.
 
 ---
 
@@ -146,10 +148,10 @@ RetentionAI features 8 tabs and 3 user roles accessible from the left-hand sideb
 * **What You See:**
   1. **5 Executive Metric Cards:**
      * *Total Workforce:* 1,470 personnel.
-     * *Predicted Attrition Rate:* Current company-wide risk baseline (~16.1%).
-     * *High Flight Risk Headcount:* Immediate vulnerable contributors (105+ critical staff).
-     * *Cost at Risk:* Cumulative projected replacement loss (₹35.34 Crores).
-     * *Net ROI Multiplier:* Projected return on targeted retention budget (~4.2×).
+     * *Predicted Attrition Rate:* Average model flight probability (27.9%; historical attrition in the dataset is 16.1%).
+     * *High Flight Risk Headcount:* High and Critical tier employees (164 staff, 81 of them Critical).
+     * *Cost at Risk:* Risk-weighted replacement cost for those 164 employees (₹34.89 Crores).
+     * *Retention ROI Multiplier:* Model-predicted replacement cost avoided across every logged intervention, divided by what those packages cost (5.5× from the 2 sample packages; ₹23.1 Lakhs protected). It updates each time a plan is committed.
   2. **Attrition Risk Distribution Curve:** Visual histogram showing how employees group across risk brackets.
   3. **Department Risk Heatmap:** Interactive bar chart comparing Sales, R&D, and HR attrition rates.
   4. **Immediate Flight Risk Table:** Quick-look table of top vulnerable stars with quick action buttons.
@@ -174,9 +176,9 @@ RetentionAI features 8 tabs and 3 user roles accessible from the left-hand sideb
   * **Department Metric Cards:** Shows Total Headcount, High-Risk Members, Average Base CTC, and Predicted Attrition Velocity for Sales, R&D, and HR.
   * **Direct Department Search Box:**
     * Each department card has its **own independent search bar**.
-    * Type an employee ID (e.g., `EMP-1`, `EMP-1024`) or partial name (`Priya`, `Sharma`).
+    * Type an employee ID (e.g., `EMP-1939`) or partial name (`Swati`, `Rao`). Names repeat across the 1,470 records, so use the ID to find one specific person.
     * Instantly reveals matching personnel with avatar, title, and color-coded risk badge.
-    * Action triggers on each card: Launch AI Copilot, Load into Simulator, or Open 360° Dossier.
+    * Click a result to open the 360° Dossier (which has the *Ask AI Copilot* button), or use the sliders icon to load them into the Simulator.
   * **Smart Default Preview:** When the search bar is empty, it displays the department's top 3 flight risks.
 
 ---
@@ -187,14 +189,14 @@ RetentionAI features 8 tabs and 3 user roles accessible from the left-hand sideb
   * **Y-Axis (Performance):** High Performance (Exceeds), Core Performance (Meets), Developing (Growth).
   * **X-Axis (Flight Risk):** Low Risk (<35%), Medium Risk (35–59%), Critical Risk (≥60%).
 * **Interactive Elements:**
-  * **Top KPI Banner:** Shows Stars at Urgent Risk (105 staff) and Total Financial Exposure (₹35.34 Cr).
+  * **Top KPI Banner:** Shows Stars at Urgent Risk (103 staff) and Total Financial Exposure (₹34.89 Cr).
   * **Department Filter Pills:** Scope the matrix across All, Sales, R&D, or HR with dynamic employee counts.
   * **Interactive Quadrants:** Click *any* quadrant card (e.g., *"Critical Stars at Risk"* or *"Star Anchors"*) to select it.
   * **In-Page Active Cohort Table:**
     * Directly beneath the matrix, the selected quadrant's roster table updates automatically.
     * Features sorting by Name, Role, Risk Score, Base CTC, Monthly Overtime, and Promotion Stagnation.
     * Real-time search, risk-tier dropdown, and CSV Export button.
-    * Full pagination to handle large cohorts smoothly (e.g., 741 Star Anchors).
+    * Full pagination to handle large cohorts smoothly (e.g., 742 Star Anchors).
   * **Focus Modal:** Click *"Inspect Cohort →"* on any card to view the cohort in a focused full-screen overlay.
 
 ---
@@ -206,13 +208,14 @@ RetentionAI features 8 tabs and 3 user roles accessible from the left-hand sideb
   2. **Retention Levers (Sliders):**
      * *Base Salary Calibration:* Adjust from +0% up to +30%.
      * *Monthly Overtime Cap:* Adjust workload from 0 to 45 hours/month.
-     * *Remote / Hybrid Days:* Adjust from 0 to 5 days/week.
-     * *Quarterly Retention Bonus:* Test spot bonuses from ₹0 to ₹5,00,000.
+     * *Remote / Hybrid Days:* Adjust from 1 to 5 days/week.
+     * *Quarterly Retention Bonus:* Test spot bonuses from ₹0 to ₹10,00,000.
      * *Fast-Track Promotion:* Toggle immediate leveling acceleration.
-  3. **Live Mathematical Recalculation:**
-     * **Risk Score Impact:** Watch the flight probability drop in real time (e.g., 84% Critical down to 34% Stable).
-     * **Financial ROI Multiplier:** Computes both Risk-Adjusted Expected Savings and Realized Avoidance against intervention cost. For Priya Sharma (₹14.4L CTC, ₹21.6L replacement exposure), a 40% risk drop produces ₹8.64 Lakhs in risk-adjusted expected savings against a ₹1.8 Lakhs package = **4.8× Risk-Adjusted ROI**; if 100% turnover is prevented, realized avoidance yields **12.0× Gross Payoff / 1,100% Net ROI**.
-  4. **Commit Button:** Clicking *"Commit to Retention Action Plan"* logs the intervention into the permanent audit tracker.
+  3. **Live Model Re-Scoring:**
+     * **How it works:** Each lever edits the employee's actual model inputs, and the champion ensemble re-scores them. Salary % and bonus raise `MonthlyIncome`; overtime above 20 hrs/month sets `OverTime = Yes`; fast-track promotion resets `YearsSinceLastPromotion` to 0. The dataset has no remote-work column, so remote days shorten `DistanceFromHome` in proportion to office days. That one is a modelling assumption, not something the model learned.
+     * **Risk Score Impact:** Watch the flight probability change (e.g., EMP-1939 Swati Rao, 80% Critical down to 38% Medium).
+     * **Financial ROI Multiplier:** Computes both Risk-Adjusted Expected Savings and Realized Avoidance against intervention cost. For Swati Rao (₹11.67L CTC, ₹17.51L replacement exposure), a +10% raise plus a 12-hour overtime cap cuts risk by 42 points, producing ₹7.35 Lakhs in risk-adjusted expected savings against a ₹1.17 Lakhs package = **6.3× Risk-Adjusted ROI**; if 100% turnover is prevented, realized avoidance yields **15.0× Gross Payoff / 1,400% Net ROI**.
+  4. **Commit Button:** Clicking *"Commit Retention Plan to Tracker"* logs the intervention into the audit tracker. The log is held in server memory, so it resets when the backend restarts.
 
 ---
 
@@ -240,7 +243,7 @@ RetentionAI features 8 tabs and 3 user roles accessible from the left-hand sideb
 * **Features:**
   * **Model Architecture Card:** Shows the active Champion Soft-Voting ensemble components.
   * **Confusion Matrix:** Displays True Positives, False Positives, True Negatives, and False Negatives.
-  * **Top Feature Importances:** Bar chart ranking the most predictive factors (Burnout Index, Monthly Income, Overtime, Tenure Lag, etc.).
+  * **Top Feature Importances:** Bar chart ranking the most predictive factors from the Random Forest (top 5: Monthly Income, Age, Total Working Years, Income per Experience Year, Daily Rate).
   * **Classification Threshold Slider:** Interactively test how shifting the risk threshold from 0.30 to 0.70 affects Precision vs. Recall trade-offs.
   * **Trigger Re-Training Simulation:** Tests hot-reloading weights on updated data.
 
@@ -250,7 +253,8 @@ RetentionAI features 8 tabs and 3 user roles accessible from the left-hand sideb
 * **Access:** Click the purple floating bot icon in the bottom-right corner or click the *"Copilot"* button next to any employee.
 * **Capabilities:**
   * Natural language querying across the entire dataset.
-  * Example prompt: *"Why is Priya Sharma at flight risk?"* or *"Draft a 1-on-1 retention plan for EMP-1"*.
+  * Example prompts: *"Who is at risk due to overtime and burnout?"* or *"What levers have the biggest retention ROI?"*. Lever effects in these answers (e.g., an overtime cap lowering average risk by 32.7 points for the 108 at-risk employees working overtime) are measured live with the champion model.
+  * For one specific employee, open their dossier and click **Ask AI Copilot**, or type their ID (e.g., *"Draft a 1-on-1 retention plan for EMP-1939"*). Avoid typing a name: names repeat across the dataset, and the copilot picks the first match.
   * Generates a **3-Phase Manager Talking Points Guide**:
     * *Phase 1: Rapport & Pulse Check* (Warm-up questions).
     * *Phase 2: Root-Cause Diagnostics* (Validating ML-flagged drivers).
@@ -289,10 +293,10 @@ When presenting RetentionAI to judges, follow this battle-tested, high-impact st
 
 | Step | Action on Screen | What to Say |
 | :---: | :--- | :--- |
-| **1** | Open **Executive Dashboard** (`#/dashboard`) | *"We start here in the Executive Dashboard. Notice our high-level health metrics: across 1,470 staff, 105 are at critical flight risk, representing ₹35.34 Crores in financial exposure. We can immediately see departmental risk heatmaps."* |
+| **1** | Open **Executive Dashboard** (`#/dashboard`) | *"We start here in the Executive Dashboard. Notice our high-level health metrics: across 1,470 staff, 164 are at high or critical flight risk, representing ₹34.89 Crores in financial exposure. We can immediately see departmental risk heatmaps."* |
 | **2** | Navigate to **Talent 9-Box Matrix** (`#/matrix`) | *"Next, we go to the 9-Box Talent Matrix. This cross-classifies performance against flight risk. When I click on 'Critical Stars at Risk', our in-page enterprise roster updates instantly below. We can sort by risk, search, and see prescriptive HR blueprints."* |
-| **3** | Click **Simulate** on a high-risk employee | *"Now, let's take action. Clicking 'Simulate' takes us to our What-If Simulator with Priya Sharma pre-loaded. Her flight risk is 84% with ₹21.6 Lakhs in replacement exposure. Watch what happens when I calibrate her salary by +10% (₹1.44L) and cap her overtime to 12 hours: her flight risk plunges to 44% (a 40-point drop). That delivers ₹8.64 Lakhs in risk-adjusted expected savings for a ₹1.8 Lakhs package—a defensible 4.8× ROI. When I click Commit, it records into our audit tracker."* |
-| **4** | Open **AI Copilot** (bottom right) | *"Finally, managers don't need to guess how to hold retention conversations. Our AI Copilot drafts structured 1-on-1 talking points specifically tailored to Priya's risk drivers."* |
+| **3** | Search `EMP-1939` in the **Department Radar** R&D card, click the sliders icon | *"Now, let's take action. This takes us to our What-If Simulator with Swati Rao pre-loaded. Her flight risk is 80% with ₹17.51 Lakhs in replacement exposure. Watch what happens when I calibrate her salary by +10% (₹1.17L) and cap her overtime to 12 hours: the model re-scores her at 38% (a 42-point drop). That delivers ₹7.35 Lakhs in risk-adjusted expected savings for a ₹1.17 Lakhs package—a 6.3× ROI. When I click Commit, it records into our audit tracker."* |
+| **4** | Open Swati's dossier, click **Ask AI Copilot** | *"Finally, managers don't need to guess how to hold retention conversations. Our AI Copilot drafts a retention plan tailored to Swati's risk drivers."* |
 | **5** | Switch role to **Data Scientist** | *"For governance, switching to Data Scientist exposes our ML Benchmarks: an 86.05% accurate ensemble, feature importances, and an interactive confusion matrix."* |
 
 ---
@@ -308,7 +312,7 @@ journey
     title Judge Demo Delivery Journey (3 Minutes)
     section Phase 1: The Hook (0:00 - 0:30)
       Relatable corporate pain: 5: Presenter
-      The financial leak (₹35 Cr): 5: Presenter
+      The financial leak (₹34.89 Cr at risk): 5: Presenter
     section Phase 2: Macro-to-Micro (0:30 - 1:15)
       Executive Dashboard overview: 4: Presenter, Judges
       9-Box Talent Matrix discovery: 5: Judges
@@ -333,7 +337,7 @@ journey
   > 
   > The answer is: **During the Exit Interview—after they've already accepted an offer from a competitor.**
   > 
-  > Today, employee turnover costs Indian tech enterprises over **1.5× to 2× an employee's annual CTC** in lost IP, recruiting fees, and onboarding lag. Across our 1,470-person sample workforce, this hidden attrition leakage exceeds **₹35 Crores**. 
+  > Today, employee turnover costs Indian tech enterprises over **1.5× to 2× an employee's annual CTC** in lost IP, recruiting fees, and onboarding lag. Across our 1,470-person sample workforce, the model puts **₹34.89 Crores** of replacement cost at risk right now. 
   > 
   > We built **RetentionAI** to stop exit interviews and replace them with predictive, actionable retention intelligence."*
 
@@ -342,30 +346,33 @@ journey
 #### ⏱️ Phase 2: Macro-to-Micro Diagnostics (0:30 – 1:15)
 * **Goal:** Guide the judges from the 30,000-foot executive view down to a specific department and individual.
 * **Choreographed Actions:**
-  1. **On Dashboard:** Hover over the *Cost at Risk* card (₹35.34 Cr) and point to the *Department Risk Heatmap*.
-     * *Talking Point:* *"At the executive level, leadership immediately sees that while our overall predicted attrition is 16.1%, our Sales department is suffering a disproportionate risk spike of 35%."*
+  1. **On Dashboard:** Hover over the *Cost at Risk* card (₹34.89 Cr) and point to the *Department Risk Heatmap*.
+     * *Talking Point:* *"At the executive level, leadership immediately sees that while average flight risk is 25.1% in R&D, our Sales department is running at 33.5%, the highest of any division."*
   2. **Navigate to Talent 9-Box Matrix (`#/matrix`):** Click the sidebar item.
-     * *Talking Point:* *"Traditional HR tools use static 9-boxes based on manager gut-feel. Ours is dynamically calculated by machine learning. In one click, we classify high performers who are quietly burning out. Notice our 'Critical Stars at Risk' card—105 top contributors needing urgent intervention."*
+     * *Talking Point:* *"Traditional HR tools use static 9-boxes based on manager gut-feel. Ours is dynamically calculated by machine learning. In one click, we classify high performers who are quietly burning out. Notice our 'Critical Stars at Risk' card—103 top contributors needing urgent intervention."*
   3. **Scroll down to In-Page Cohort Table:** Click on the *"Critical Stars at Risk"* card. Show the table below instantly updating.
      * *Talking Point:* *"Notice how selecting any quadrant reveals the full roster below, with sortable flight risk probabilities, compensation market parity, and overtime workload."*
   4. **Hop to Department Radar (`#/departments`):**
-     * *Talking Point:* *"And if a department head wants to find a specific team member, they don't sift through CSV spreadsheets. Each department has its own direct search box. Let me type 'Priya' in Research & Development—and instantly, her complete risk profile appears."*
+     * *Talking Point:* *"And if a department head wants to find a specific team member, they don't sift through CSV spreadsheets. Each department has its own direct search box. Let me type 'EMP-1939' in Research & Development—and instantly, Swati Rao's risk profile appears."*
 
 ---
 
 #### ⏱️ Phase 3: The "Aha!" Climax — Interactive Simulation & AI Copilot (1:15 – 2:15)
 * **Goal:** Deliver the peak emotional and technological payoff of your pitch.
 * **Choreographed Actions:**
-  1. **Click "Simulate" on Priya Sharma:** The app transitions to the **What-If Simulator (`#/simulator`)** with Priya pre-loaded.
-     * *Talking Point:* *"Priya is a Senior Research Scientist. Her flight risk is 84% (Critical), primarily driven by 28 hours of monthly overtime and a compensation package that is only 82% of market benchmark. Her replacement cost alone is ₹21.6 Lakhs."*
-  2. **Move the Sliders Live on Screen:**
-     * Slide **Base Salary Calibration** from +0% up to **+10%**.
-     * Slide **Monthly Overtime Cap** down from 28 hours to **12 hours**.
-     * *Talking Point:* *"Watch the screen. In under 20 milliseconds, our machine-learning model re-evaluates her profile. Her flight risk plunges from 84% down to 44%—a 40 percentage-point risk reduction. Look at the financial impact card: her total replacement cost is ₹21.6 Lakhs. By eliminating 40% of that flight probability, we avoid ₹8.64 Lakhs in expected turnover loss at an intervention cost of just ₹1.8 Lakhs. That is an immediate, mathematically sound **4.8× Risk-Adjusted ROI** (or 12.0× if full attrition is prevented). We are not guessing; we are budgeting with actuarial confidence."*
-  3. **Click "Commit to Retention Action Plan":** Show the toast notification confirming the plan is logged.
-     * *Talking Point:* *"When the manager commits, this plan doesn't disappear into a slide deck—it is logged into our enterprise Interventions Tracker for auditability and budgeting."*
-  4. **Open the AI Copilot (Floating Assistant):** Click the purple bot icon.
-     * *Talking Point:* *"Finally, most team leads aren't executive coaches. They don't know how to start an awkward retention conversation. Our AI Copilot drafts personalized, 3-phase 1-on-1 talking points tailored specifically to Priya's workload and compensation drivers."*
+  1. **Click the sliders icon on Swati Rao (EMP-1939):** The app transitions to the **What-If Simulator (`#/simulator`)** with Swati pre-loaded.
+     * *Talking Point:* *"Swati is a Research Scientist. Her flight risk is 80% (Critical), driven by 35 hours of monthly overtime and pay at just 0.37× of our market benchmark. Her replacement cost alone is ₹17.51 Lakhs."*
+  2. **Before the demo, set the starting levers** (the simulator opens at +12% salary, 15 hrs overtime, 3 remote days, promotion on, ₹1.5L bonus): **Fast-Track Promotion off**, **Bonus ₹0**, **Remote Days 1**, **Salary +0%**, **Overtime 35 hrs**.
+  3. **Move the Sliders Live on Screen:**
+     * Slide **Base Salary Calibration** from +0% up to **+10%**. Risk barely moves (80% → 78%).
+     * Slide **Monthly Overtime Cap** down from 35 hours to **12 hours**. Risk drops to **38%**.
+     * *Talking Point:* *"Watch the screen. Each time I move a slider, our champion model re-scores her actual profile. Notice something: the 10% raise alone barely changes her risk. It's the overtime cap that brings her from 80% down to 38%—a 42-point reduction. That's the insight a spreadsheet won't give you: for Swati, money isn't the fix, workload is. Look at the financial impact card: her total replacement cost is ₹17.51 Lakhs. Removing 42 points of flight probability avoids ₹7.35 Lakhs in expected turnover loss, against a ₹1.17 Lakhs package. That is a **6.3× Risk-Adjusted ROI** (or 15.0× if full attrition is prevented)."*
+     * *If asked why keep the raise at all:* the model scores the overtime cap alone at 36%, slightly better than with the raise (38%). Be candid that the raise is there as a fairness correction for very low pay, not because the model predicts it reduces risk.
+  4. **Click "Commit Retention Plan to Tracker":** Show the toast notification confirming the plan is logged.
+     * *Talking Point:* *"When the manager commits, this plan doesn't disappear into a slide deck—it is logged into our Interventions Tracker for auditability and budgeting, and the dashboard's Retention ROI updates from it."*
+  5. **Open the AI Copilot from Swati's dossier:** Open her 360° Dossier and click **Ask AI Copilot** (or type *"Draft a 1-on-1 retention plan for EMP-1939"*, but not her name, which 45 employees share).
+     * *Talking Point:* *"Finally, most team leads aren't executive coaches. They don't know how to start an awkward retention conversation. Our AI Copilot drafts a retention plan tailored specifically to Swati's workload and compensation drivers."*
+  6. **Reset between rehearsals:** committed plans live in server memory, and committing Swati's plan lowers her stored risk. Restart the backend before the real demo so she starts at 80% again.
 
 ---
 
@@ -387,7 +394,7 @@ journey
 | Technique | Do This | Avoid This |
 | :--- | :--- | :--- |
 | **Pacing & Mouse Movement** | Move your cursor with deliberate, smooth motions. Pause for 1–2 seconds on charts to let judges visually register the numbers. | Don't frantically wave your mouse around or click back and forth between tabs before the judges can read the headers. |
-| **The "Anchor Persona" Rule** | Follow **one employee's story** (e.g., Priya Sharma) from detection → diagnosis → simulation → committed ROI → 1-on-1 plan. | Don't jump between 10 random employees; judges will lose the narrative thread. |
+| **The "Anchor Persona" Rule** | Follow **one employee's story** (e.g., Swati Rao, EMP-1939) from detection → diagnosis → simulation → committed ROI → 1-on-1 plan. | Don't jump between 10 random employees; judges will lose the narrative thread. |
 | **Theme Polish** | Click the Moon/Sun icon once in the top bar to show that both Dark Mode and Light Mode are pixel-perfect with custom design tokens. | Don't toggle the theme multiple times rapidly. |
 | **If a Judge Interrupts** | Stop immediately, smile, answer their question directly in 15 seconds, and pivot smoothly back into the demo flow. | Don't say "I'll cover that later" or talk over the judge. |
 | **If Wi-Fi Drops** | Remain calm. Say: *"Because our frontend and FastAPI inference run locally in memory, our platform functions flawlessly without external cloud latency."* | Don't panic or refresh the browser frantically. |
@@ -397,7 +404,9 @@ journey
 ### 5.5 Anticipated Judge Questions & Winning Answers
 
 #### Q1: "How do you avoid bias in your predictions?"
-> **Winning Answer:** *"Great question. During data pre-processing, our pipeline explicitly strips non-informative demographic proxies like gender, marital status, and age from driving isolated outcomes. Instead, our feature engineering focuses strictly on objective behavioral and economic drivers: compensation market parity, tenure-to-promotion lag, and the overtime burnout index. Additionally, our ML Models tab provides full feature importance transparency and a confusion matrix to audit false positives and false negatives."*
+> **Winning Answer:** *"Great question, and we want to be straight about it. Today the model does see demographic fields from the IBM dataset, such as Age, Gender, and Marital Status, and Age is its second-most important feature. That's exactly why we show feature importances and the confusion matrix in the ML Engine tab: bias has to be visible before it can be fixed. Our next step is to retrain without demographic fields and compare accuracy, keeping the behavioral and economic drivers: compensation parity, promotion lag, and the overtime burnout index."*
+>
+> *(Note for presenters: the pipeline currently drops only `EmployeeCount`, `Over18`, `StandardHours`, and `EmployeeNumber`. Do not claim demographics are excluded.)*
 
 #### Q2: "How is this different from existing HR tools like Workday or BambooHR?"
 > **Winning Answer:** *"Existing HR systems are systems of record—they store static records and tell you who resigned last month. RetentionAI is a **system of intelligence and intervention**. We provide real-time ML flight probabilities, an interactive What-If Simulator that models financial ROI before spending budget, and an AI Copilot that drafts personalized 1-on-1 manager talking points."*
@@ -408,16 +417,19 @@ journey
 #### Q4: "How is sensitive employee salary and email data protected?"
 > **Winning Answer:** *"We take enterprise data governance seriously. The backend database implements Fernet symmetric AES encryption for all compensation and contact fields. Furthermore, our API supports anonymized query modes, and our front-end Role-Based Access Control restricts sensitive simulation levers from unauthorized viewers."*
 
-#### Q5: "Wait, ₹1.8 Lakhs cost and ₹21.6 Lakhs replacement cost avoided does not equal 4.8× ROI under standard formulas (₹21.6L / ₹1.8L = 12.0×). How do those numbers reconcile?"
+#### Q5: "Wait, ₹1.17 Lakhs cost and ₹17.51 Lakhs replacement cost avoided does not equal 6.3× ROI under standard formulas (₹17.51L / ₹1.17L = 15.0×). How do those numbers reconcile?"
 > **Winning Answer (Delivered with a confident smile):**
-> *"That is a very sharp question, and it reflects the difference between an actuarial risk-adjusted model and a naive deterministic calculation.*
+> *"That is a very sharp question, and it reflects the difference between a risk-adjusted model and a deterministic calculation.*
 > 
-> *1. **The ₹21.6 Lakhs figure is Gross Replacement Exposure:** At an industry benchmark of 1.5× annual CTC (recruiting fees, onboarding, ramp lag, lost accounts), replacing Priya (₹14.4L CTC) costs ₹21.6 Lakhs.*
-> *2. **The ML Model Calculates Probabilistic Risk Reduction ($\Delta$):** No HR intervention guarantees 100% retention. Our What-If simulation reduces Priya's flight risk from 84% down to 44%—an absolute **40 percentage-point risk reduction** ($0.40$).*
-> *3. **The Risk-Adjusted Expected Savings:** The true actuarial savings is $\Delta \text{Risk} \times \text{Gross Exposure} = 40\% \times ₹21.6\text{ Lakhs} = \mathbf{₹8.64\text{ Lakhs}}$.*
-> *4. **The 4.8× Multiplier:** Dividing our **Risk-Adjusted Expected Savings (₹8.64 Lakhs)** by the **Intervention Package Cost (₹1.80 Lakhs)** gives exactly:
-> $$\frac{₹8.64\text{ Lakhs}}{₹1.80\text{ Lakhs}} = \mathbf{4.8\times \text{ Expected ROI Payoff}} \quad (\text{or } +380\% \text{ Net ROI})$$
-> *5. **The Deterministic Alternative (12.0×):** If a CFO prefers the realization view—assuming the employee stays and the full ₹21.6L loss is avoided—the Gross Benefit-Cost Ratio is $\frac{₹21.6\text{L}}{₹1.8\text{L}} = \mathbf{12.0\times}$ ($1,100\%$ Net ROI). We deliberately highlight the conservative **4.8× Risk-Adjusted ROI** so HR never over-promises to finance."*
+> *1. **The ₹17.51 Lakhs figure is Gross Replacement Exposure:** At a benchmark of 1.5× annual CTC (recruiting fees, onboarding, ramp lag, lost accounts), replacing Swati (₹11.67L CTC) costs ₹17.51 Lakhs.*
+> *2. **The ML Model Calculates Probabilistic Risk Reduction ($\Delta$):** No HR intervention guarantees 100% retention. Re-scoring Swati with the levers applied reduces her flight risk from 80% down to 38%—an absolute **42 percentage-point risk reduction** ($0.42$).*
+> *3. **The Risk-Adjusted Expected Savings:** The expected savings is $\Delta \text{Risk} \times \text{Gross Exposure} = 42\% \times ₹17.51\text{ Lakhs} = \mathbf{₹7.35\text{ Lakhs}}$.*
+> *4. **The 6.3× Multiplier:** Dividing our **Risk-Adjusted Expected Savings (₹7.35 Lakhs)** by the **Intervention Package Cost (₹1.17 Lakhs)** gives:
+> $$\frac{₹7.35\text{ Lakhs}}{₹1.17\text{ Lakhs}} \approx \mathbf{6.3\times \text{ Expected ROI Payoff}} \quad (\text{or } +530\% \text{ Net ROI})$$
+> *5. **The Deterministic Alternative (15.0×):** If a CFO prefers the realization view—assuming the employee stays and the full ₹17.51L loss is avoided—the Gross Benefit-Cost Ratio is $\frac{₹17.51\text{L}}{₹1.17\text{L}} = \mathbf{15.0\times}$ ($1,400\%$ Net ROI). We deliberately highlight the conservative **6.3× Risk-Adjusted ROI** so HR never over-promises to finance."*
+
+#### Q6: "Does a pay raise actually reduce attrition in your model?"
+> **Answer:** *"Honestly, very little on its own, and the platform shows that rather than hiding it. Across the 141 at-risk employees paid below market, the model predicts a 10% raise lowers average risk by under 1 point, a 0.2× return. Overtime is the dominant lever: capping it lowers average risk by about 33 points for at-risk employees working overtime. Ask the Copilot 'What levers have the biggest retention ROI?' and it ranks them live from the model."*
 
 ---
 
