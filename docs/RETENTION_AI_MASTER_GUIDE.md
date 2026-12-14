@@ -60,7 +60,7 @@ flowchart LR
 | Component | Technology | Why We Chose It |
 | :--- | :--- | :--- |
 | **Frontend Framework** | **React 19 + Vite** | Instant Hot Module Replacement (HMR), lightning-fast component rendering, and seamless state reactivity. |
-| **Styling & Aesthetics** | **Vanilla CSS & Tokens** | High-performance CSS custom properties (variables) for instantaneous Dark/Light theme switching, glassmorphism, and responsive grid layouts without Tailwind overhead. |
+| **Styling & Aesthetics** | **Vanilla CSS & Tokens** | High-performance CSS custom properties (variables) for instant light/dark theme switching (light by default), a flat design with one blue accent and colour reserved for risk tiers, and responsive grid layouts without Tailwind overhead. |
 | **Icons & Visuals** | **Lucide React + Recharts** | Modern SVG iconography with dynamic, animated charting (Bar, Area, and Distribution graphs). |
 | **Backend API** | **FastAPI (Python 3.13)** | Asynchronous, Pythonic REST API with automatic Swagger OpenAPI documentation, type validation via Pydantic, and model-backed simulations in tens of milliseconds. |
 | **Data Engine & ML** | **Scikit-Learn, Pandas, NumPy** | Industry gold standard for tabular classification pipelines, feature transformations, and ensemble voting models. |

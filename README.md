@@ -126,7 +126,7 @@ All endpoints return JSON and are CORS‑enabled for the React frontend.
 ---
 
 ## 🎨 UI / UX Highlights
-- **Modern glass‑morphism** with subtle gradients and smooth micro‑animations (hover effects, panel transitions).
+- **Clean, flat design system**: one blue accent, red/orange/yellow/green reserved for risk tiers, Inter with tabular figures, and light and dark themes driven by CSS tokens.
 - **Responsive design** – flexbox and CSS grid adapt to mobile, tablet, and desktop screen sizes.
 - **Lucide icons** throughout, plus a **custom RetentionAI SVG logo** in the sidebar.
 - **Role‑based navigation** – the sidebar only shows tabs permitted for the active role.

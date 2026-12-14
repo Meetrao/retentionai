@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { 
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, 
-  Cell, LineChart, Line, CartesianGrid, AreaChart, Area 
+  Cell, LineChart, Line, CartesianGrid, AreaChart, Area, LabelList
 } from 'recharts';
 import { RETENTION_PLAYBOOK } from './data/playbook';
 // Offline fallback, generated from the real backend by backend/export_offline_snapshot.py
@@ -23,6 +23,27 @@ import './App.css';
 const API_BASE_URL = 'http://127.0.0.1:8000';
 // Same minimum allocation the backend uses for a package with no raise or bonus
 const MIN_PACKAGE_COST_INR = 75000;
+
+// Short department names for tight summary tiles.
+const shortDept = (d) => ({ 'Research & Development': 'R&D', 'Human Resources': 'HR' }[d] || d);
+
+// Chart colours are SVG attributes, so they are resolved per theme here
+// (one series colour from the validated palette; recessive grid and axes).
+const chartTheme = (dark) => dark
+  ? { series: '#338ced', grid: '#222834', axis: '#7c8595', cursor: 'rgba(255,255,255,0.04)' }
+  : { series: '#257de0', grid: '#eceef1', axis: '#6b7280', cursor: 'rgba(17,24,39,0.04)' };
+
+const ChartTooltip = ({ title, rows }) => (
+  <div className="chart-tooltip">
+    <div className="chart-tooltip-title">{title}</div>
+    {rows.map(([label, value]) => (
+      <div className="chart-tooltip-row" key={label}>
+        <span>{label}</span>
+        <strong>{value}</strong>
+      </div>
+    ))}
+  </div>
+);
 
 // The simulator opens on the highest-risk employee so its default levers show a real risk drop.
 const highestRiskEmployee = (list) =>
@@ -100,7 +121,7 @@ const getInitialTheme = () => {
       return saved === 'dark';
     }
   }
-  return true;
+  return false; // light by default
 };
 
 export default function App() {
@@ -829,7 +850,7 @@ export default function App() {
                 <tr>
                   <td colSpan="8" style={{ textAlign: 'center', padding: '36px 20px', color: 'var(--text-muted)' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-                      <AlertTriangle size={24} color="#f59e0b" />
+                      <AlertTriangle size={24} color="var(--medium)" />
                       <span style={{ fontWeight: 600 }}>No personnel match the filter criteria in this quadrant.</span>
                       <button 
                         className="btn-secondary" 
@@ -881,14 +902,14 @@ export default function App() {
                       <div style={{ 
                         fontSize: '0.72rem', 
                         fontWeight: 600,
-                        color: emp.salaryMarketRatio < 0.85 ? '#fb7185' : emp.salaryMarketRatio < 1.0 ? '#facc15' : '#34d399' 
+                        color: emp.salaryMarketRatio < 0.85 ? 'var(--critical)' : emp.salaryMarketRatio < 1.0 ? 'var(--medium)' : 'var(--good)' 
                       }}>
                         {Math.round(emp.salaryMarketRatio * 100)}% of market
                       </div>
                     </td>
                     <td>
                       <span style={{ 
-                        color: emp.overtimeHoursMonth > 20 ? '#fb7185' : 'inherit', 
+                        color: emp.overtimeHoursMonth > 20 ? 'var(--critical)' : 'inherit', 
                         fontWeight: emp.overtimeHoursMonth > 20 ? 700 : 500 
                       }}>
                         {emp.overtimeHoursMonth} hrs
@@ -896,7 +917,7 @@ export default function App() {
                     </td>
                     <td>
                       <span style={{ 
-                        color: emp.lastPromotionMonths >= 36 ? '#eab308' : 'inherit',
+                        color: emp.lastPromotionMonths >= 36 ? 'var(--medium)' : 'inherit',
                         fontWeight: emp.lastPromotionMonths >= 36 ? 700 : 400
                       }}>
                         {emp.lastPromotionMonths} mos ago
@@ -1466,11 +1487,11 @@ export default function App() {
           top: 24,
           right: 24,
           zIndex: 9999,
-          background: 'linear-gradient(135deg, #4f46e5, #7c3aed)',
+          background: 'var(--accent)',
           color: '#ffffff',
           padding: '12px 20px',
           borderRadius: 12,
-          boxShadow: '0 10px 25px rgba(79, 70, 229, 0.4)',
+          boxShadow: '0 10px 25px color-mix(in srgb, var(--accent) 40%, transparent)',
           display: 'flex',
           alignItems: 'center',
           gap: 10,
@@ -1573,7 +1594,7 @@ export default function App() {
                 <Users size={18} />
                 <span>{activeRole === 'Team Lead' ? 'Team Risk Explorer' : activeRole === 'Data Analyst' ? 'Diagnostic Records' : 'Flight Risk Explorer'}</span>
               </div>
-              <span className="nav-pill">{highRiskCount} Risk</span>
+              <span className="nav-pill" title={`${highRiskCount} high-risk employees`}>{highRiskCount}</span>
             </button>
           )}
 
@@ -1598,7 +1619,6 @@ export default function App() {
                 <LayoutGrid size={18} />
                 <span>Talent 9-Box Matrix</span>
               </div>
-              <span className="nav-pill" style={{ background: 'rgba(236, 72, 153, 0.15)', color: '#f472b6', borderColor: 'rgba(236, 72, 153, 0.3)' }}>9-Box</span>
             </button>
           )}
 
@@ -1611,7 +1631,6 @@ export default function App() {
                 <Sliders size={18} />
                 <span>What-If Simulator</span>
               </div>
-              <span className="nav-pill live">AI Live</span>
             </button>
           )}
 
@@ -1642,7 +1661,7 @@ export default function App() {
                 <CheckSquare size={18} />
                 <span>{activeRole === 'Team Lead' ? 'Propose Retention Plan' : 'Intervention Tracker'}</span>
               </div>
-              <span className="nav-pill live">{committedPlans.length} Active</span>
+              <span className="nav-pill" title={`${committedPlans.length} active plans`}>{committedPlans.length}</span>
             </button>
           )}
 
@@ -1674,14 +1693,14 @@ export default function App() {
             </button>
             <div className="header-left">
               <h2 className="page-title">
-                {activeTab === 'dashboard' && 'Workforce Attrition Overview'}
+                {activeTab === 'dashboard' && 'Workforce Overview'}
                 {activeTab === 'directory' && (activeRole === 'Team Lead' ? 'Team Member Risk Assessment' : activeRole === 'Data Analyst' ? 'Model Test Sample Diagnostics' : 'Employee Risk Explorer')}
-                {activeTab === 'departments' && 'Departmental Risk Distribution'}
-                {activeTab === 'matrix' && 'Talent Retention Matrix (Performance vs Flight Risk)'}
-                {activeTab === 'simulator' && 'AI What-If Retention Simulator'}
-                {activeTab === 'playbook' && 'Prescriptive Retention Playbook'}
-                {activeTab === 'interventions' && (activeRole === 'Team Lead' ? 'Submit Retention Interventions' : 'Mitigation Actions & ROI Log')}
-                {activeTab === 'models' && 'Champion ML Architecture & Benchmarks'}
+                {activeTab === 'departments' && 'Department Radar'}
+                {activeTab === 'matrix' && 'Talent 9-Box Matrix'}
+                {activeTab === 'simulator' && 'What-If Simulator'}
+                {activeTab === 'playbook' && 'Retention Playbook'}
+                {activeTab === 'interventions' && (activeRole === 'Team Lead' ? 'Submit Retention Interventions' : 'Intervention Tracker')}
+                {activeTab === 'models' && 'Model Performance'}
               </h2>
             </div>
           </div>
@@ -1883,7 +1902,7 @@ export default function App() {
               </div>
               <div className="user-profile-details">
                 <div style={{ fontSize: '0.82rem', fontWeight: 700 }}>{currentRoleConfig.badge}</div>
-                <div style={{ fontSize: '0.72rem', color: '#818cf8', fontWeight: 600 }}>{activeRole}</div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--accent-text)', fontWeight: 600 }}>{activeRole}</div>
               </div>
             </div>
           </div>
@@ -1896,7 +1915,7 @@ export default function App() {
             <>
               {/* KPI Cards Grid */}
               <div className="kpi-grid">
-                <div className="kpi-card" style={{ '--card-accent': 'linear-gradient(90deg, #6366f1, #8b5cf6)' }}>
+                <div className="kpi-card" style={{ '--card-accent': 'var(--accent)' }}>
                   <div className="kpi-header">
                     <span>Workforce Attrition Risk</span>
                     <div className="kpi-icon"><TrendingUp size={18} /></div>
@@ -1915,10 +1934,10 @@ export default function App() {
                   <span className="kpi-subtext">Calculated across {kpiData?.total_workforce} active team members</span>
                 </div>
 
-                <div className="kpi-card" style={{ '--card-accent': 'linear-gradient(90deg, #f43f5e, #fb7185)' }}>
+                <div className="kpi-card" style={{ '--card-accent': 'var(--critical)' }}>
                   <div className="kpi-header">
                     <span>Critical / High Flight Risk</span>
-                    <div className="kpi-icon" style={{ background: 'rgba(244, 63, 94, 0.1)', color: '#f43f5e' }}>
+                    <div className="kpi-icon" style={{ background: 'color-mix(in srgb, var(--critical) 10%, transparent)', color: 'var(--critical)' }}>
                       <AlertTriangle size={18} />
                     </div>
                   </div>
@@ -1931,10 +1950,10 @@ export default function App() {
                   <span className="kpi-subtext">Immediate intervention recommended</span>
                 </div>
 
-                <div className="kpi-card" style={{ '--card-accent': 'linear-gradient(90deg, #06b6d4, #3b82f6)' }}>
+                <div className="kpi-card" style={{ '--card-accent': 'var(--accent)' }}>
                   <div className="kpi-header">
                     <span>Estimated Cost at Risk</span>
-                    <div className="kpi-icon" style={{ background: 'rgba(6, 182, 212, 0.1)', color: '#06b6d4' }}>
+                    <div className="kpi-icon" style={{ background: 'color-mix(in srgb, var(--accent) 10%, transparent)', color: 'var(--accent)' }}>
                       <IndianRupee size={18} />
                     </div>
                   </div>
@@ -1947,10 +1966,10 @@ export default function App() {
                   <span className="kpi-subtext">Replacement & retraining turnover cost</span>
                 </div>
 
-                <div className="kpi-card" style={{ '--card-accent': 'linear-gradient(90deg, #10b981, #34d399)' }}>
+                <div className="kpi-card" style={{ '--card-accent': 'var(--good)' }}>
                   <div className="kpi-header">
                     <span>Retention ROI Multiplier</span>
-                    <div className="kpi-icon" style={{ background: 'rgba(16, 185, 129, 0.1)', color: '#10b981' }}>
+                    <div className="kpi-icon" style={{ background: 'color-mix(in srgb, var(--good) 10%, transparent)', color: 'var(--good)' }}>
                       <ShieldCheck size={18} />
                     </div>
                   </div>
@@ -1970,8 +1989,8 @@ export default function App() {
                 <div className="chart-card">
                   <div className="card-title-row">
                     <h3 className="card-title">
-                      <BarChart3 size={18} color="#6366f1" />
-                      Departmental Flight Risk & High-Risk Headcount
+                      <BarChart3 size={18} color="var(--accent)" />
+                      Average Flight Risk by Department
                     </h3>
                     <button 
                       className="btn-secondary" 
@@ -1983,71 +2002,28 @@ export default function App() {
                   </div>
                   <div style={{ height: 300, width: '100%' }}>
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={departmentData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke={isDarkMode ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.06)"} />
-                        <XAxis dataKey="department" stroke={isDarkMode ? "#64748b" : "#64748b"} fontSize={11} tickLine={false} />
-                        <YAxis stroke={isDarkMode ? "#64748b" : "#64748b"} fontSize={12} tickLine={false} unit="%" />
-                        <Tooltip 
-                          cursor={{ fill: isDarkMode ? 'rgba(255,255,255,0.04)' : 'rgba(99, 102, 241, 0.08)', radius: 6 }}
+                      <BarChart data={departmentData} margin={{ top: 24, right: 8, left: -16, bottom: 0 }}>
+                        <CartesianGrid vertical={false} stroke={chartTheme(isDarkMode).grid} />
+                        <XAxis dataKey="department" tick={{ fill: chartTheme(isDarkMode).axis, fontSize: 12 }} axisLine={false} tickLine={false} />
+                        <YAxis tick={{ fill: chartTheme(isDarkMode).axis, fontSize: 12 }} axisLine={false} tickLine={false} unit="%" />
+                        <Tooltip
+                          cursor={{ fill: chartTheme(isDarkMode).cursor }}
                           content={({ active, payload }) => {
-                            if (active && payload && payload.length) {
-                              const data = payload[0].payload;
-                              const riskColor = data.avgRisk > 30 ? '#f43f5e' : data.avgRisk > 20 ? '#f59e0b' : '#10b981';
-                              return (
-                                <div style={{
-                                  backgroundColor: isDarkMode ? '#0d1322' : '#ffffff',
-                                  border: isDarkMode ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(0,0,0,0.08)',
-                                  borderRadius: 12,
-                                  padding: '12px 16px',
-                                  boxShadow: isDarkMode 
-                                    ? '0 12px 30px rgba(0,0,0,0.6)' 
-                                    : '0 10px 25px -5px rgba(0,0,0,0.12), 0 8px 10px -6px rgba(0,0,0,0.08)',
-                                  minWidth: 200,
-                                  color: isDarkMode ? '#f1f5f9' : '#0f172a'
-                                }}>
-                                  <div style={{ 
-                                    fontWeight: 700, 
-                                    fontSize: '0.9rem', 
-                                    marginBottom: 8,
-                                    color: isDarkMode ? '#f8fafc' : '#0f172a',
-                                    borderBottom: isDarkMode ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(0,0,0,0.06)',
-                                    paddingBottom: 6
-                                  }}>
-                                    {data.department}
-                                  </div>
-                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 6 }}>
-                                    <span style={{ fontSize: '0.78rem', color: isDarkMode ? '#94a3b8' : '#64748b' }}>Avg Flight Risk:</span>
-                                    <span style={{ fontWeight: 800, fontSize: '0.88rem', color: riskColor }}>
-                                      {data.avgRisk}%
-                                    </span>
-                                  </div>
-                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                                    <span style={{ fontSize: '0.78rem', color: isDarkMode ? '#94a3b8' : '#64748b' }}>High-Risk Headcount:</span>
-                                    <span style={{ 
-                                      fontWeight: 700, 
-                                      fontSize: '0.8rem', 
-                                      color: data.highRiskCount > 0 ? (isDarkMode ? '#fb7185' : '#e11d48') : (isDarkMode ? '#34d399' : '#059669'),
-                                      background: isDarkMode ? 'rgba(244, 63, 94, 0.12)' : 'rgba(244, 63, 94, 0.08)',
-                                      padding: '2px 8px',
-                                      borderRadius: 6
-                                    }}>
-                                      {data.highRiskCount} {data.headCount ? `/ ${data.headCount}` : ''}
-                                    </span>
-                                  </div>
-                                </div>
-                              );
-                            }
-                            return null;
+                            if (!active || !payload?.length) return null;
+                            const d = payload[0].payload;
+                            return (
+                              <ChartTooltip
+                                title={d.department}
+                                rows={[
+                                  ['Average flight risk', `${d.avgRisk}%`],
+                                  ['High-risk employees', `${d.highRiskCount} of ${d.headCount}`],
+                                ]}
+                              />
+                            );
                           }}
                         />
-                        <Bar dataKey="avgRisk" radius={[6, 6, 0, 0]}>
-                          {departmentData.map((entry, index) => (
-                            <Cell 
-                              key={`cell-${index}`} 
-                              fill={entry.avgRisk > 30 ? '#f43f5e' : entry.avgRisk > 20 ? '#f59e0b' : '#10b981'} 
-                              className="department-bar-cell"
-                            />
-                          ))}
+                        <Bar dataKey="avgRisk" fill={chartTheme(isDarkMode).series} radius={[4, 4, 0, 0]} maxBarSize={56}>
+                          <LabelList dataKey="avgRisk" position="top" formatter={(v) => `${v}%`} style={{ fill: 'var(--text-muted)', fontSize: 12, fontWeight: 600 }} />
                         </Bar>
                       </BarChart>
                     </ResponsiveContainer>
@@ -2058,7 +2034,7 @@ export default function App() {
                 <div className="chart-card">
                   <div className="card-title-row">
                     <h3 className="card-title">
-                      <AlertTriangle size={18} color="#fb7185" />
+                      <AlertTriangle size={18} color="var(--critical)" />
                       Critical Attention Queue
                     </h3>
                     <button 
@@ -2092,7 +2068,7 @@ export default function App() {
                         </div>
                         <div style={{ textAlign: 'right' }}>
                           {renderRiskBadge(emp.riskTier, emp.riskScore)}
-                          <div style={{ fontSize: '0.72rem', color: '#818cf8', marginTop: 4 }}>
+                          <div style={{ fontSize: '0.72rem', color: 'var(--accent-text)', marginTop: 4 }}>
                             Inspect &rarr;
                           </div>
                         </div>
@@ -2145,7 +2121,7 @@ export default function App() {
                     </button>
                   ) : (
                     <div className="rbac-scope-badge">
-                      <ShieldCheck size={14} color="#818cf8" />
+                      <ShieldCheck size={14} color="var(--accent-text)" />
                       <span>{activeRole} Scoped View</span>
                     </div>
                   )}
@@ -2191,12 +2167,12 @@ export default function App() {
                           </td>
                           <td>
                             <div>{emp.tenureYears} Years</div>
-                            <div style={{ fontSize: '0.75rem', color: emp.salaryMarketRatio < 0.9 ? '#fb7185' : '#34d399', fontWeight: 600 }}>
+                            <div style={{ fontSize: '0.75rem', color: emp.salaryMarketRatio < 0.9 ? 'var(--critical)' : 'var(--good)', fontWeight: 600 }}>
                               ₹{(emp.salary / 100000).toFixed(1)} LPA ({Math.round(emp.salaryMarketRatio * 100)}% market)
                             </div>
                           </td>
                           <td>
-                            <span style={{ fontWeight: 600, color: emp.overtimeHoursMonth > 25 ? '#fb923c' : 'inherit' }}>
+                            <span style={{ fontWeight: 600, color: emp.overtimeHoursMonth > 25 ? 'var(--high)' : 'inherit' }}>
                               {emp.overtimeHoursMonth}h / mo
                             </span>
                           </td>
@@ -2340,7 +2316,7 @@ export default function App() {
                     <div className="dept-radar-kpi-val">
                       {(() => {
                         const highest = [...departmentData].sort((a,b) => b.avgRisk - a.avgRisk)[0];
-                        return highest ? `${highest.department} (${highest.avgRisk}%)` : 'Sales (34%)';
+                        return highest ? `${shortDept(highest.department)} (${highest.avgRisk}%)` : 'Sales (34%)';
                       })()}
                     </div>
                     <div className="dept-radar-kpi-lbl">Highest Risk Division</div>
@@ -2355,7 +2331,7 @@ export default function App() {
                     <div className="dept-radar-kpi-val">
                       {(() => {
                         const lowest = [...departmentData].sort((a,b) => a.avgRisk - b.avgRisk)[0];
-                        return lowest ? `${lowest.department} (${lowest.avgRisk}%)` : 'HR (18%)';
+                        return lowest ? `${shortDept(lowest.department)} (${lowest.avgRisk}%)` : 'HR (18%)';
                       })()}
                     </div>
                     <div className="dept-radar-kpi-lbl">Most Resilient Division</div>
@@ -2482,7 +2458,7 @@ export default function App() {
                       {query ? (
                         matchedEmps.length === 0 ? (
                           <div className="dept-emp-empty">
-                            <AlertTriangle size={16} color="#f59e0b" />
+                            <AlertTriangle size={16} color="var(--medium)" />
                             <span>No employee found in {d.department} matching "{query}"</span>
                           </div>
                         ) : (
@@ -2843,7 +2819,7 @@ export default function App() {
                     </div>
                     <div className="strategy-stat-pill">
                       <span className="lbl">Avg Flight Risk</span>
-                      <span className="val" style={{ color: (currentMatrixQuadrant?.avgRiskScore || 0) >= 60 ? '#fb7185' : '#818cf8' }}>
+                      <span className="val" style={{ color: (currentMatrixQuadrant?.avgRiskScore || 0) >= 60 ? 'var(--critical)' : 'var(--accent-text)' }}>
                         {currentMatrixQuadrant?.avgRiskScore || 0}%
                       </span>
                     </div>
@@ -2874,7 +2850,7 @@ export default function App() {
               <div className="chart-card">
                 <div className="card-title-row">
                   <h3 className="card-title">
-                    <Sliders size={18} color="#6366f1" />
+                    <Sliders size={18} color="var(--accent)" />
                     Target Profile & Retention Levers
                   </h3>
                   {/* Select Employee to simulate */}
@@ -2996,7 +2972,7 @@ export default function App() {
                       type="checkbox" 
                       checked={simPromotionStatus}
                       onChange={(e) => setSimPromotionStatus(e.target.checked)}
-                      style={{ width: 18, height: 18, accentColor: '#6366f1', cursor: 'pointer' }}
+                      style={{ width: 18, height: 18, accentColor: 'var(--accent)', cursor: 'pointer' }}
                     />
                   </div>
                 </div>
@@ -3006,15 +2982,15 @@ export default function App() {
               <div className="chart-card" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
                 <div className="card-title-row">
                   <h3 className="card-title">
-                    <Sparkles size={18} color="#38bdf8" />
+                    <Sparkles size={18} color="var(--accent-text)" />
                     Simulated AI Outcome
                   </h3>
                   <span className="card-badge">Live ML Inference</span>
                 </div>
 
                 <div className="gauge-result-card" style={{
-                  '--gauge-color': simulatedRisk.tier === 'Critical' ? '#f43f5e' : simulatedRisk.tier === 'High' ? '#f97316' : simulatedRisk.tier === 'Medium' ? '#eab308' : '#10b981',
-                  '--gauge-glow': simulatedRisk.tier === 'Critical' ? 'rgba(244, 63, 94, 0.3)' : 'rgba(16, 185, 129, 0.3)'
+                  '--gauge-color': simulatedRisk.tier === 'Critical' ? 'var(--critical)' : simulatedRisk.tier === 'High' ? 'var(--high)' : simulatedRisk.tier === 'Medium' ? 'var(--medium)' : 'var(--good)',
+                  '--gauge-glow': simulatedRisk.tier === 'Critical' ? 'color-mix(in srgb, var(--critical) 30%, transparent)' : 'color-mix(in srgb, var(--good) 30%, transparent)'
                 }}>
                   <div className="gauge-circle">
                     <span className="gauge-number">{simulatedRisk.score}%</span>
@@ -3025,7 +3001,7 @@ export default function App() {
                     <h3 style={{ fontSize: '1.25rem', fontWeight: 800 }}>
                       {simulatedRisk.tier} Flight Risk
                     </h3>
-                    <p style={{ fontSize: '0.85rem', color: '#34d399', fontWeight: 600, marginTop: 4 }}>
+                    <p style={{ fontSize: '0.85rem', color: 'var(--good)', fontWeight: 600, marginTop: 4 }}>
                       ↓ {simRiskDelta > 0 ? `Reduced by ${simRiskDelta} risk points` : 'No reduction'}
                     </p>
                   </div>
@@ -3037,7 +3013,7 @@ export default function App() {
                     <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                       Financial Impact & ROI Reconciled
                     </span>
-                    <span style={{ fontSize: '0.72rem', background: 'rgba(99, 102, 241, 0.15)', color: '#818cf8', padding: '2px 8px', borderRadius: 999, fontWeight: 600 }}>
+                    <span style={{ fontSize: '0.72rem', background: 'color-mix(in srgb, var(--accent) 15%, transparent)', color: 'var(--accent-text)', padding: '2px 8px', borderRadius: 999, fontWeight: 600 }}>
                       Empirical Math Reconciled
                     </span>
                   </div>
@@ -3049,7 +3025,7 @@ export default function App() {
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
                     <span style={{ color: 'var(--text-muted)' }}>Calculated Package Budget (Cost):</span>
-                    <span style={{ fontWeight: 700, color: '#38bdf8' }}>
+                    <span style={{ fontWeight: 700, color: 'var(--accent-text)' }}>
                       ₹{simulatedRisk.packageCost.toLocaleString('en-IN')}
                     </span>
                   </div>
@@ -3057,30 +3033,30 @@ export default function App() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
                     <div>
                       <span style={{ color: 'var(--text-muted)' }}>Risk-Adjusted Expected Loss Avoided:</span>
-                      <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--text-faint)' }}>
                         (Δ{simRiskDelta}% Risk Drop × ₹{(simulatedRisk.replacementCost || 0).toLocaleString('en-IN')})
                       </div>
                     </div>
-                    <span style={{ fontWeight: 800, color: '#34d399', alignSelf: 'center' }}>+₹{simulatedRisk.costSavings.toLocaleString('en-IN')}</span>
+                    <span style={{ fontWeight: 800, color: 'var(--good)', alignSelf: 'center' }}>+₹{simulatedRisk.costSavings.toLocaleString('en-IN')}</span>
                   </div>
 
                   <div className="dual-roi-metrics-grid">
                     <div style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-subtle)' }}>
                       <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>Gross Benefit Multiple</div>
-                      <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#a78bfa', marginTop: 2 }}>
+                      <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--accent-text)', marginTop: 2 }}>
                         {simulatedRisk.grossMultiple || '—'}×
                       </div>
-                      <div style={{ fontSize: '0.68rem', color: '#94a3b8', marginTop: 2 }}>
+                      <div style={{ fontSize: '0.68rem', color: 'var(--text-faint)', marginTop: 2 }}>
                         Full Replacement ÷ Cost
                       </div>
                     </div>
 
-                    <div style={{ background: 'rgba(99, 102, 241, 0.08)', padding: '10px 12px', borderRadius: 10, border: '1px solid rgba(99, 102, 241, 0.3)' }}>
-                      <div style={{ fontSize: '0.72rem', color: '#818cf8', textTransform: 'uppercase', fontWeight: 700 }}>Risk-Adjusted ROI</div>
-                      <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#34d399', marginTop: 2 }}>
+                    <div style={{ background: 'color-mix(in srgb, var(--accent) 8%, transparent)', padding: '10px 12px', borderRadius: 10, border: '1px solid color-mix(in srgb, var(--accent) 30%, transparent)' }}>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--accent-text)', textTransform: 'uppercase', fontWeight: 700 }}>Risk-Adjusted ROI</div>
+                      <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--good)', marginTop: 2 }}>
                         {simulatedRisk.riskAdjustedRoi || '—'}
                       </div>
-                      <div style={{ fontSize: '0.68rem', color: '#94a3b8', marginTop: 2 }}>
+                      <div style={{ fontSize: '0.68rem', color: 'var(--text-faint)', marginTop: 2 }}>
                         Loss Avoided ÷ Cost
                       </div>
                     </div>
@@ -3117,25 +3093,25 @@ export default function App() {
               <div className="playbook-header-strip">
                 <div className="playbook-summary-metrics">
                   <div className="playbook-summary-pill">
-                    <Briefcase size={15} color="#818cf8" />
+                    <Briefcase size={15} color="var(--accent-text)" />
                     <span>Catalog:</span>
                     <strong>{RETENTION_PLAYBOOK.length} Policies</strong>
                   </div>
                   <div className="playbook-summary-divider" />
                   <div className="playbook-summary-pill">
-                    <TrendingUp size={15} color="#10b981" />
+                    <TrendingUp size={15} color="var(--good)" />
                     <span>Max Lift:</span>
-                    <strong style={{ color: '#10b981' }}>+36% Retention</strong>
+                    <strong style={{ color: 'var(--good)' }}>+36% Retention</strong>
                   </div>
                   <div className="playbook-summary-divider" />
                   <div className="playbook-summary-pill">
-                    <Clock size={15} color="#f59e0b" />
+                    <Clock size={15} color="var(--medium)" />
                     <span>Velocity:</span>
                     <strong>1–2 Weeks</strong>
                   </div>
                   <div className="playbook-summary-divider" />
                   <div className="playbook-summary-pill">
-                    <ShieldCheck size={15} color="#3b82f6" />
+                    <ShieldCheck size={15} color="var(--accent)" />
                     <span>Coverage:</span>
                     <strong>100% Risk Factors</strong>
                   </div>
@@ -3230,7 +3206,7 @@ export default function App() {
               <div className="card-title-row">
                 <div>
                   <h3 className="card-title">
-                    <CheckSquare size={18} color="#10b981" />
+                    <CheckSquare size={18} color="var(--good)" />
                     Active Retention Intervention Tracker
                   </h3>
                   <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: 4 }}>
@@ -3262,7 +3238,7 @@ export default function App() {
                   <tbody>
                     {committedPlans.map(plan => (
                       <tr key={plan.id}>
-                        <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: '#818cf8' }}>
+                        <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--accent-text)' }}>
                           {plan.id}
                         </td>
                         <td>
@@ -3276,20 +3252,20 @@ export default function App() {
                         <td style={{ fontWeight: 500 }}>
                           {plan.action}
                         </td>
-                        <td style={{ fontWeight: 700, color: '#38bdf8' }}>
+                        <td style={{ fontWeight: 700, color: 'var(--accent-text)' }}>
                           ₹{(plan.costInr / 100000).toFixed(2)} Lakhs
                         </td>
                         <td>
-                          <span style={{ color: '#fb7185', fontWeight: 700 }}>{plan.riskBefore}%</span>
+                          <span style={{ color: 'var(--critical)', fontWeight: 700 }}>{plan.riskBefore}%</span>
                           <span style={{ margin: '0 6px', color: 'var(--text-muted)' }}>&rarr;</span>
-                          <span style={{ color: '#34d399', fontWeight: 800 }}>{plan.riskAfter}%</span>
+                          <span style={{ color: 'var(--good)', fontWeight: 800 }}>{plan.riskAfter}%</span>
                         </td>
                         <td>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                             <span style={{ 
                               fontWeight: 800, 
-                              color: '#34d399', 
-                              background: 'rgba(52, 211, 153, 0.1)', 
+                              color: 'var(--good)', 
+                              background: 'color-mix(in srgb, var(--good) 10%, transparent)', 
                               padding: '2px 8px', 
                               borderRadius: 6, 
                               fontSize: '0.82rem',
@@ -3323,14 +3299,14 @@ export default function App() {
                 <div className="card-title-row">
                   <div>
                     <h3 className="card-title">
-                      <Cpu size={18} color="#6366f1" />
+                      <Cpu size={18} color="var(--accent)" />
                       Active Champion ML Architecture & Benchmarks
                     </h3>
                     <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: 4 }}>
                       Architecture: <strong>{modelMetrics.activeModel}</strong> • Trained on {modelMetrics.trainedOn}
                     </p>
                   </div>
-                  <span className="card-badge" style={{ background: 'rgba(16, 185, 129, 0.1)', color: '#34d399' }}>
+                  <span className="card-badge" style={{ background: 'color-mix(in srgb, var(--good) 10%, transparent)', color: 'var(--good)' }}>
                     Production Model Active
                   </span>
                 </div>
@@ -3359,7 +3335,7 @@ export default function App() {
               <div className="chart-card">
                 <div className="card-title-row">
                   <h3 className="card-title">
-                    <Sliders size={18} color="#38bdf8" />
+                    <Sliders size={18} color="var(--accent-text)" />
                     Interactive Decision Threshold Optimization
                   </h3>
                   <span className="card-badge">Threshold: {(decisionThreshold * 100).toFixed(0)}%</span>
@@ -3379,7 +3355,7 @@ export default function App() {
                   />
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 6 }}>
                     <span>0.25 (Max Recall / Early Warning)</span>
-                    <span style={{ color: '#818cf8', fontWeight: 700 }}>Balanced Operating Point (0.40)</span>
+                    <span style={{ color: 'var(--accent-text)', fontWeight: 700 }}>Balanced Operating Point (0.40)</span>
                     <span>0.65 (High Precision)</span>
                   </div>
                 </div>
@@ -3391,37 +3367,30 @@ export default function App() {
                 <div className="chart-card">
                   <div className="card-title-row">
                     <h3 className="card-title">
-                      <BarChart3 size={18} color="#06b6d4" />
-                      Top Predictive Feature Importances (Trained Model)
+                      <BarChart3 size={18} color="var(--accent)" />
+                      Top Predictive Features
                     </h3>
                   </div>
-                  <div style={{ height: 260, width: '100%' }}>
+                  <div style={{ height: 280, width: '100%' }}>
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart 
-                        data={modelMetrics.topFeatures} 
+                      <BarChart
+                        data={modelMetrics.topFeatures}
                         layout="vertical"
-                        margin={{ top: 5, right: 20, left: 70, bottom: 5 }}
+                        margin={{ top: 4, right: 48, left: 8, bottom: 4 }}
                       >
-                        <CartesianGrid strokeDasharray="3 3" stroke={isDarkMode ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.06)"} />
-                        <XAxis type="number" stroke={isDarkMode ? "#64748b" : "#64748b"} fontSize={11} domain={[0, 0.1]} />
-                        <YAxis dataKey="feature" type="category" stroke={isDarkMode ? "#94a3b8" : "#475569"} fontSize={11} width={130} />
-                        <Tooltip 
-                          cursor={{ fill: isDarkMode ? 'rgba(255,255,255,0.04)' : 'rgba(99, 102, 241, 0.08)', radius: 4 }}
-                          contentStyle={{ 
-                            backgroundColor: isDarkMode ? '#0d1322' : '#ffffff', 
-                            borderColor: isDarkMode ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)', 
-                            borderRadius: 10,
-                            boxShadow: isDarkMode ? '0 10px 25px rgba(0,0,0,0.5)' : '0 10px 25px -5px rgba(0,0,0,0.12)',
-                            color: isDarkMode ? '#f1f5f9' : '#0f172a'
+                        <CartesianGrid horizontal={false} stroke={chartTheme(isDarkMode).grid} />
+                        <XAxis type="number" hide domain={[0, 'dataMax']} />
+                        <YAxis dataKey="feature" type="category" tick={{ fill: chartTheme(isDarkMode).axis, fontSize: 12 }} axisLine={false} tickLine={false} width={150} />
+                        <Tooltip
+                          cursor={{ fill: chartTheme(isDarkMode).cursor }}
+                          content={({ active, payload }) => {
+                            if (!active || !payload?.length) return null;
+                            const d = payload[0].payload;
+                            return <ChartTooltip title={d.feature} rows={[['Importance', d.importance.toFixed(3)]]} />;
                           }}
-                          itemStyle={{ color: isDarkMode ? '#f1f5f9' : '#0f172a', fontWeight: 600 }}
-                          labelStyle={{ color: isDarkMode ? '#94a3b8' : '#475569', fontWeight: 600, marginBottom: 4 }}
-                          formatter={(val) => [(val * 100).toFixed(1) + '%', 'Relative Weight']}
                         />
-                        <Bar dataKey="importance" fill="#6366f1" radius={[0, 6, 6, 0]}>
-                          {modelMetrics.topFeatures.map((entry, index) => (
-                            <Cell key={`feat-${index}`} fill={index === 0 ? '#f43f5e' : index === 1 ? '#38bdf8' : '#818cf8'} />
-                          ))}
+                        <Bar dataKey="importance" fill={chartTheme(isDarkMode).series} radius={[0, 4, 4, 0]} maxBarSize={18}>
+                          <LabelList dataKey="importance" position="right" formatter={(v) => v.toFixed(3)} style={{ fill: 'var(--text-muted)', fontSize: 12, fontWeight: 600 }} />
                         </Bar>
                       </BarChart>
                     </ResponsiveContainer>
@@ -3433,7 +3402,7 @@ export default function App() {
                   <div>
                     <div className="card-title-row">
                       <h3 className="card-title">
-                        <Database size={18} color="#818cf8" />
+                        <Database size={18} color="var(--accent-text)" />
                         Confusion Matrix Evaluation
                       </h3>
                     </div>
@@ -3443,20 +3412,20 @@ export default function App() {
                   </div>
 
                   <div className="confusion-matrix-grid">
-                    <div style={{ background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.3)', padding: 14, borderRadius: 12, textAlign: 'center' }}>
-                      <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#34d399' }}>{modelMetrics.confusionMatrix?.trueNegative ?? OFFLINE.modelMetrics.confusionMatrix.trueNegative}</div>
+                    <div style={{ background: 'color-mix(in srgb, var(--good) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--good) 30%, transparent)', padding: 14, borderRadius: 12, textAlign: 'center' }}>
+                      <div style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--good)' }}>{modelMetrics.confusionMatrix?.trueNegative ?? OFFLINE.modelMetrics.confusionMatrix.trueNegative}</div>
                       <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 4 }}>True Negatives (Stayed)</div>
                     </div>
-                    <div style={{ background: 'rgba(244, 63, 94, 0.1)', border: '1px solid rgba(244, 63, 94, 0.3)', padding: 14, borderRadius: 12, textAlign: 'center' }}>
-                      <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#fb7185' }}>{modelMetrics.confusionMatrix?.falsePositive ?? OFFLINE.modelMetrics.confusionMatrix.falsePositive}</div>
+                    <div style={{ background: 'color-mix(in srgb, var(--critical) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--critical) 30%, transparent)', padding: 14, borderRadius: 12, textAlign: 'center' }}>
+                      <div style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--critical)' }}>{modelMetrics.confusionMatrix?.falsePositive ?? OFFLINE.modelMetrics.confusionMatrix.falsePositive}</div>
                       <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 4 }}>False Positives (Type I)</div>
                     </div>
-                    <div style={{ background: 'rgba(234, 179, 8, 0.1)', border: '1px solid rgba(234, 179, 8, 0.3)', padding: 14, borderRadius: 12, textAlign: 'center' }}>
-                      <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#facc15' }}>{modelMetrics.confusionMatrix?.falseNegative ?? OFFLINE.modelMetrics.confusionMatrix.falseNegative}</div>
+                    <div style={{ background: 'color-mix(in srgb, var(--medium) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--medium) 30%, transparent)', padding: 14, borderRadius: 12, textAlign: 'center' }}>
+                      <div style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--medium)' }}>{modelMetrics.confusionMatrix?.falseNegative ?? OFFLINE.modelMetrics.confusionMatrix.falseNegative}</div>
                       <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 4 }}>False Negatives (Type II)</div>
                     </div>
-                    <div style={{ background: 'rgba(99, 102, 241, 0.15)', border: '1px solid rgba(99, 102, 241, 0.4)', padding: 14, borderRadius: 12, textAlign: 'center' }}>
-                      <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#818cf8' }}>{modelMetrics.confusionMatrix?.truePositive ?? OFFLINE.modelMetrics.confusionMatrix.truePositive}</div>
+                    <div style={{ background: 'color-mix(in srgb, var(--accent) 15%, transparent)', border: '1px solid color-mix(in srgb, var(--accent) 40%, transparent)', padding: 14, borderRadius: 12, textAlign: 'center' }}>
+                      <div style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--accent-text)' }}>{modelMetrics.confusionMatrix?.truePositive ?? OFFLINE.modelMetrics.confusionMatrix.truePositive}</div>
                       <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 4 }}>True Positives (Detected)</div>
                     </div>
                   </div>
@@ -3526,7 +3495,7 @@ export default function App() {
                   </div>
                   <div className="strategy-stat-pill">
                     <span className="lbl">Avg Flight Risk</span>
-                    <span className="val" style={{ color: currentMatrixQuadrant.avgRiskScore >= 60 ? '#fb7185' : '#818cf8' }}>
+                    <span className="val" style={{ color: currentMatrixQuadrant.avgRiskScore >= 60 ? 'var(--critical)' : 'var(--accent-text)' }}>
                       {currentMatrixQuadrant.avgRiskScore}%
                     </span>
                   </div>
@@ -3566,19 +3535,19 @@ export default function App() {
             {/* Quick Metrics Grid */}
             <div className="modal-metrics-grid">
               <div className="ml-metric-box">
-                <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#f43f5e' }}>{selectedEmployee.riskScore}%</div>
+                <div style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--critical)' }}>{selectedEmployee.riskScore}%</div>
                 <div className="lbl">Risk Score</div>
               </div>
               <div className="ml-metric-box">
-                <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#38bdf8' }}>₹{(selectedEmployee.salary / 100000).toFixed(1)} LPA</div>
+                <div style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--accent-text)' }}>₹{(selectedEmployee.salary / 100000).toFixed(1)} LPA</div>
                 <div className="lbl">Base CTC</div>
               </div>
               <div className="ml-metric-box">
-                <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#eab308' }}>{selectedEmployee.overtimeHoursMonth}h</div>
+                <div style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--medium)' }}>{selectedEmployee.overtimeHoursMonth}h</div>
                 <div className="lbl">Monthly OT</div>
               </div>
               <div className="ml-metric-box">
-                <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#10b981' }}>{selectedEmployee.tenureYears} yrs</div>
+                <div style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--good)' }}>{selectedEmployee.tenureYears} yrs</div>
                 <div className="lbl">Tenure</div>
               </div>
             </div>
@@ -3590,7 +3559,7 @@ export default function App() {
               </h4>
               <div className="driver-tags" style={{ marginBottom: 12 }}>
                 {selectedEmployee.primaryDrivers.map((d, i) => (
-                  <span key={i} className="driver-tag" style={{ background: 'rgba(244, 63, 94, 0.15)', color: '#fb7185', borderColor: 'rgba(244, 63, 94, 0.3)' }}>
+                  <span key={i} className="driver-tag" style={{ background: 'color-mix(in srgb, var(--critical) 15%, transparent)', color: 'var(--critical)', borderColor: 'color-mix(in srgb, var(--critical) 30%, transparent)' }}>
                     {d}
                   </span>
                 ))}
@@ -3647,7 +3616,7 @@ export default function App() {
             <div className="modal-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                 <div className="schedule-header-icon">
-                  <Calendar size={24} color="#6366f1" />
+                  <Calendar size={24} color="var(--accent)" />
                 </div>
                 <div>
                   <h3 style={{ fontSize: '1.25rem', fontWeight: 800 }}>Schedule Retention 1-on-1 Check-in</h3>
@@ -3668,7 +3637,7 @@ export default function App() {
                 <div style={{ flex: 1 }}>
                   <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>{scheduleModalEmp.name}</div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                    Risk: <strong style={{ color: scheduleModalEmp.riskTier === 'Critical' ? '#f43f5e' : '#fb923c' }}>{scheduleModalEmp.riskScore}% ({scheduleModalEmp.riskTier})</strong> • Overtime: {scheduleModalEmp.overtimeHoursMonth}h/mo • Base: ₹{(scheduleModalEmp.salary / 100000).toFixed(1)} LPA
+                    Risk: <strong style={{ color: scheduleModalEmp.riskTier === 'Critical' ? 'var(--critical)' : 'var(--high)' }}>{scheduleModalEmp.riskScore}% ({scheduleModalEmp.riskTier})</strong> • Overtime: {scheduleModalEmp.overtimeHoursMonth}h/mo • Base: ₹{(scheduleModalEmp.salary / 100000).toFixed(1)} LPA
                   </div>
                 </div>
                 {renderRiskBadge(scheduleModalEmp.riskTier, scheduleModalEmp.riskScore)}
@@ -3704,7 +3673,7 @@ export default function App() {
               {/* Pre-configured AI Retention Agenda */}
               <div className="agenda-box" style={{ marginTop: 16, background: 'var(--bg-input)', borderRadius: 12, padding: 16, border: '1px solid var(--border-subtle)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-                  <span style={{ fontSize: '0.82rem', fontWeight: 700, textTransform: 'uppercase', color: '#818cf8' }}>
+                  <span style={{ fontSize: '0.82rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--accent-text)' }}>
                     ⚡ Pre-Configured AI Retention Agenda (30 Mins)
                   </span>
                   <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Auto-sync with Google / Outlook</span>
@@ -3736,7 +3705,7 @@ export default function App() {
 
               {/* Calendar Sync Notice */}
               <div className="calendar-sync-notice" style={{ marginTop: 14, display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                <CheckCircle2 size={16} color="#10b981" />
+                <CheckCircle2 size={16} color="var(--good)" />
                 <span>Calendar invite automatically attaches confidential manager talking points and ML risk diagnostics.</span>
               </div>
             </div>
@@ -3760,7 +3729,7 @@ export default function App() {
             <div className="modal-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                 <div className="talking-points-header-icon">
-                  <FileText size={24} color="#818cf8" />
+                  <FileText size={24} color="var(--accent-text)" />
                 </div>
                 <div>
                   <h3 style={{ fontSize: '1.25rem', fontWeight: 800 }}>Manager Retention Talking Points</h3>
@@ -3779,7 +3748,7 @@ export default function App() {
               <div className="tp-kpi-banner">
                 <div className="tp-kpi-item">
                   <span className="tp-kpi-label">Flight Risk</span>
-                  <span className="tp-kpi-value" style={{ color: talkingPointsEmp.riskScore > 65 ? '#f43f5e' : '#fb923c' }}>
+                  <span className="tp-kpi-value" style={{ color: talkingPointsEmp.riskScore > 65 ? 'var(--critical)' : 'var(--high)' }}>
                     {talkingPointsEmp.riskScore}% ({talkingPointsEmp.riskTier})
                   </span>
                 </div>
@@ -3789,19 +3758,19 @@ export default function App() {
                 </div>
                 <div className="tp-kpi-item">
                   <span className="tp-kpi-label">Market Ratio</span>
-                  <span className="tp-kpi-value" style={{ color: talkingPointsEmp.salaryMarketRatio < 0.9 ? '#f43f5e' : '#34d399' }}>
+                  <span className="tp-kpi-value" style={{ color: talkingPointsEmp.salaryMarketRatio < 0.9 ? 'var(--critical)' : 'var(--good)' }}>
                     {Math.round(talkingPointsEmp.salaryMarketRatio * 100)}% of Market
                   </span>
                 </div>
                 <div className="tp-kpi-item">
                   <span className="tp-kpi-label">Overtime Load</span>
-                  <span className="tp-kpi-value" style={{ color: talkingPointsEmp.overtimeHoursMonth > 20 ? '#fb923c' : 'inherit' }}>
+                  <span className="tp-kpi-value" style={{ color: talkingPointsEmp.overtimeHoursMonth > 20 ? 'var(--high)' : 'inherit' }}>
                     {talkingPointsEmp.overtimeHoursMonth} hrs/mo
                   </span>
                 </div>
                 <div className="tp-kpi-item">
                   <span className="tp-kpi-label">Est. Cost-at-Risk</span>
-                  <span className="tp-kpi-value" style={{ color: '#ec4899' }}>
+                  <span className="tp-kpi-value" style={{ color: 'var(--accent)' }}>
                     ₹{((talkingPointsEmp.salary * 1.5) / 100000).toFixed(1)} Lakhs
                   </span>
                 </div>
@@ -3814,7 +3783,7 @@ export default function App() {
                 </span>
                 <div className="driver-tags">
                   {talkingPointsEmp.primaryDrivers?.map((d, i) => (
-                    <span key={i} className="driver-tag" style={{ background: 'rgba(244, 63, 94, 0.15)', color: '#fb7185', borderColor: 'rgba(244, 63, 94, 0.3)' }}>
+                    <span key={i} className="driver-tag" style={{ background: 'color-mix(in srgb, var(--critical) 15%, transparent)', color: 'var(--critical)', borderColor: 'color-mix(in srgb, var(--critical) 30%, transparent)' }}>
                       {d}
                     </span>
                   ))}
@@ -3870,7 +3839,7 @@ export default function App() {
               {/* Recommended Retention Levers */}
               <div className="tp-levers-card" style={{ marginTop: 16 }}>
                 <div className="tp-levers-title">
-                  <Sparkles size={16} color="#6366f1" />
+                  <Sparkles size={16} color="var(--accent)" />
                   <span>AI-Recommended Retention Levers:</span>
                 </div>
                 <div className="tp-levers-grid">
@@ -4021,8 +3990,8 @@ export default function App() {
                             style={{ 
                               fontSize: '0.7rem', 
                               padding: '2px 6px',
-                              background: emp.riskTier === 'Critical' ? 'rgba(244,63,94,0.15)' : 'rgba(249,115,22,0.15)',
-                              color: emp.riskTier === 'Critical' ? '#fb7185' : '#fb923c'
+                              background: emp.riskTier === 'Critical' ? 'color-mix(in srgb, var(--critical) 15%, transparent)' : 'color-mix(in srgb, var(--high) 15%, transparent)',
+                              color: emp.riskTier === 'Critical' ? 'var(--critical)' : 'var(--high)'
                             }}
                           >
                             {emp.riskScore}%
@@ -4057,7 +4026,7 @@ export default function App() {
                 {/* Actionable Recommendations */}
                 {msg.recommendations && msg.recommendations.length > 0 && (
                   <div style={{ background: 'var(--bg-input)', border: '1px solid var(--border-subtle)', borderRadius: 10, padding: '10px 12px', margin: '10px 0 6px 0' }}>
-                    <div style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', color: '#818cf8', marginBottom: 4 }}>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--accent-text)', marginBottom: 4 }}>
                       Recommended Next Steps:
                     </div>
                     <ul style={{ margin: 0, paddingLeft: 16, fontSize: '0.8rem', color: 'var(--text-muted)' }}>

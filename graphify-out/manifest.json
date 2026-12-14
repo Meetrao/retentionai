@@ -66,9 +66,9 @@
     "semantic_hash": "c0b52d94da784bdb4cfb802173c2557d"
   },
   "frontend/src/App.jsx": {
-    "mtime": 1797278497.7958796,
-    "seen": 1797278533.0324512,
-    "ast_hash": "0aa89c3f70838dae0b7aa542cc4e4634",
+    "mtime": 1797279697.0385606,
+    "seen": 1797279719.936637,
+    "ast_hash": "d452880d0d20cafaa3ee0b004b69da00",
     "semantic_hash": ""
   },
   "frontend/src/main.jsx": {
@@ -114,9 +114,9 @@
     "semantic_hash": ""
   },
   "frontend/index.html": {
-    "mtime": 1792990812.0633614,
-    "seen": 1797149715.145231,
-    "ast_hash": "19a38e1c6e3fa3b6e095a6ae4bfa3230",
+    "mtime": 1797279308.3444054,
+    "seen": 1797279719.93665,
+    "ast_hash": "9fe64f8e8be3f0c1befbb9bdcdcb7eeb",
     "semantic_hash": ""
   },
   "frontend/public/favicon.svg": {
