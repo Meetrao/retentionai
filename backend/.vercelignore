@@ -1,0 +1,13 @@
+# Keep the Vercel bundle to what main.py needs.
+__pycache__/
+*.db
+secret.key
+.env
+requirements-extras.txt
+data_generator.py
+database.py
+security.py
+ml_models.py
+generate_kaggle_dataset.py
+import_kaggle_dataset.py
+export_offline_snapshot.py

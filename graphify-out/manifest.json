@@ -90,21 +90,21 @@
     "semantic_hash": "4656735288fc7b88dd247c0932ed9035"
   },
   "README.md": {
-    "mtime": 1797282928.7624643,
-    "seen": 1797282936.143808,
-    "ast_hash": "962d6b80bad8909818949bd757eef984",
+    "mtime": 1797285262.58494,
+    "seen": 1797285279.0016131,
+    "ast_hash": "460591ef64ff8195944a67b3800e9fee",
     "semantic_hash": ""
   },
   "backend/requirements.txt": {
-    "mtime": 1797237452.6840143,
-    "seen": 1797242751.9386518,
-    "ast_hash": "a35ee831370bb85dc3800e63b219a026",
+    "mtime": 1797285262.5846133,
+    "seen": 1797285279.001615,
+    "ast_hash": "26c718cd8872a587526fba439f6af528",
     "semantic_hash": ""
   },
   "docs/RETENTION_AI_MASTER_GUIDE.md": {
-    "mtime": 1797282928.7620654,
-    "seen": 1797282936.14381,
-    "ast_hash": "e5213156839c3fa9e38dc7f3ef66e953",
+    "mtime": 1797285262.5853617,
+    "seen": 1797285279.0016158,
+    "ast_hash": "b714c3f17ce1dac768725b0fb5155eaf",
     "semantic_hash": ""
   },
   "frontend/README.md": {
@@ -195,6 +195,12 @@
     "mtime": 1797282254.0025547,
     "seen": 1797282936.143805,
     "ast_hash": "ff96c631bc66ade4df193f59ade5586e",
+    "semantic_hash": ""
+  },
+  "backend/requirements-extras.txt": {
+    "mtime": 1797285262.5846968,
+    "seen": 1797285279.001614,
+    "ast_hash": "3af2b76e7be6783de2e374f3c0d5ae9f",
     "semantic_hash": ""
   },
   "frontend/package-lock.json": {

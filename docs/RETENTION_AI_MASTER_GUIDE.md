@@ -387,12 +387,12 @@ journey
 
 ```
 Retention-AI/
-├── HR_Analytics.csv             # The benchmark dataset (1,470 records)
 ├── README.md                    # Quickstart & installation guide
 ├── run.sh                       # One-click startup script (macOS/Linux)
 ├── run.bat                      # One-click startup script (Windows)
 ├── venv/                        # Python virtual environment
 ├── backend/
+│   ├── HR_Analytics.csv         # The benchmark dataset (1,470 records)
 │   ├── main.py                  # FastAPI REST API, endpoints & AI Copilot logic
 │   ├── ml_pipeline.py           # Machine learning training & feature engineering
 │   ├── best_model.joblib        # Serialized champion soft-voting ensemble
@@ -401,7 +401,8 @@ Retention-AI/
 │   ├── database.py              # Unused prototype: SQLite storage with Fernet encryption (not imported by the API)
 │   ├── security.py              # Unused prototype: hashing & encryption helpers (only database.py uses them)
 │   ├── export_offline_snapshot.py # Writes the frontend's offline fallback data from the real model
-│   └── requirements.txt         # FastAPI, scikit-learn, joblib, pandas dependencies
+│   ├── requirements.txt         # Runtime dependencies (FastAPI, scikit-learn, pandas, joblib); Vercel installs these
+│   └── requirements-extras.txt  # cryptography/bcrypt for the unused database.py/security.py prototypes
 └── frontend/
     ├── src/
     │   ├── App.jsx              # App shell: top bar, routing, roles, overlays

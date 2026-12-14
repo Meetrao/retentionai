@@ -2,6 +2,8 @@ venv/
 __pycache__/
 *.db
 *.csv
+# The public IBM HR sample the API scores; tracked so Vercel can deploy the API from Git
+!backend/HR_Analytics.csv
 .env
 secret.key
 node_modules/

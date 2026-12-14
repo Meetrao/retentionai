@@ -103,7 +103,7 @@ All endpoints return JSON and are CORS‑enabled for the React frontend.
 ---
 
 ## 📊 Machine‑Learning Details
-- **Dataset**: IBM HR Analytics (1,470 records, 35 raw features) – stored in `HR_Analytics.csv` (git‑ignored).
+- **Dataset**: IBM HR Analytics (1,470 records, 35 raw features) – stored in `backend/HR_Analytics.csv`.
 - **Feature Engineering**: Burnout_Risk_Index, Tenure_Promotion_Lag, Income_Per_Exp_Year, Overall_Satisfaction, plus one‑hot encoding of categorical columns.
 - **Models**:
   ```python
