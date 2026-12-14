@@ -24,6 +24,8 @@ import {
 import './App.css';
 
 const API_BASE_URL = 'http://127.0.0.1:8000';
+// Same minimum allocation the backend uses for a package with no raise or bonus
+const MIN_PACKAGE_COST_INR = 75000;
 
 const VALID_TABS = ['dashboard', 'directory', 'departments', 'matrix', 'simulator', 'playbook', 'interventions', 'models'];
 
@@ -1132,6 +1134,12 @@ export default function App() {
         // Add to committed plans
         setCommittedPlans(prev => [committedRecord, ...prev]);
 
+        // ROI and protected savings are computed from the intervention log
+        fetch(`${API_BASE_URL}/api/kpis`)
+          .then(r => (r.ok ? r.json() : null))
+          .then(k => { if (k) setKpiData(k); })
+          .catch(() => {});
+
         // Update employee in state
         setEmployees(prev => prev.map(e => e.id === simTargetEmp.id ? {
           ...e,
@@ -1152,7 +1160,7 @@ export default function App() {
       const replacementCost = Math.round(simTargetEmp.salary * 1.5);
       const deltaRisk = Math.max(0, simTargetEmp.riskScore - simulatedScore);
       const expectedSavings = Math.round(replacementCost * (deltaRisk / 100));
-      const effCost = packageCost > 0 ? packageCost : 50000;
+      const effCost = packageCost > 0 ? packageCost : MIN_PACKAGE_COST_INR;
       const dynamicRoi = `${(expectedSavings / effCost).toFixed(1)}x`;
       const dynamicGross = `${(replacementCost / effCost).toFixed(1)}x`;
 
@@ -1163,7 +1171,7 @@ export default function App() {
         department: simTargetEmp.department,
         role: simTargetEmp.role,
         action: `+${simSalaryDelta}% Merit Raise, ${simOvertimeHours}h OT Cap, ${simRemoteDays} Remote Days`,
-        costInr: packageCost,
+        costInr: effCost,
         riskBefore: simTargetEmp.riskScore,
         riskAfter: simulatedScore,
         date: "Just now",
@@ -1374,7 +1382,7 @@ export default function App() {
       const packageCost = liveSimResult.package_cost_inr !== undefined ? liveSimResult.package_cost_inr : (Math.round((simTargetEmp?.salary || 0) * (simSalaryDelta / 100)) + simBonusAmount);
       const replacementCost = liveSimResult.full_replacement_cost_inr || Math.round((simTargetEmp?.salary || 0) * 1.5);
       const costSavings = liveSimResult.replacement_cost_avoided_inr;
-      const effCost = packageCost > 0 ? packageCost : 50000;
+      const effCost = packageCost > 0 ? packageCost : MIN_PACKAGE_COST_INR;
       const grossMultiple = liveSimResult.gross_roi_multiplier ? liveSimResult.gross_roi_multiplier.replace('x', '') : (replacementCost / effCost).toFixed(1);
       const riskAdjustedRoi = liveSimResult.roi_multiplier || `${(costSavings / effCost).toFixed(1)}x`;
 
@@ -1412,7 +1420,7 @@ export default function App() {
     const deltaRisk = Math.max(0, baseScore - computedScore);
     const costSavings = Math.round(replacementCost * (deltaRisk / 100));
     const rawPackageCost = Math.round(simTargetEmp.salary * (simSalaryDelta / 100)) + simBonusAmount;
-    const effCost = rawPackageCost > 0 ? rawPackageCost : 50000;
+    const effCost = rawPackageCost > 0 ? rawPackageCost : MIN_PACKAGE_COST_INR;
     const grossMultiple = (replacementCost / effCost).toFixed(1);
     const riskAdjustedRoi = `${(costSavings / effCost).toFixed(1)}x`;
 
@@ -1422,7 +1430,7 @@ export default function App() {
       delta: deltaRisk,
       costSavings,
       replacementCost,
-      packageCost: rawPackageCost,
+      packageCost: effCost,
       grossMultiple,
       riskAdjustedRoi
     };
@@ -1958,7 +1966,7 @@ export default function App() {
                   <div className="kpi-value-row">
                     <span className="kpi-value">{kpiData?.cost_at_risk_formatted || "₹35.34 Cr"}</span>
                     <span className="kpi-delta negative-good">
-                      <ArrowDownRight size={14} /> ₹2.4 Cr protected
+                      <ArrowDownRight size={14} /> {kpiData?.protected_savings_formatted || "₹2.4 Cr"} protected
                     </span>
                   </div>
                   <span className="kpi-subtext">Replacement & retraining turnover cost</span>
@@ -1974,7 +1982,7 @@ export default function App() {
                   <div className="kpi-value-row">
                     <span className="kpi-value">{kpiData?.retention_roi_multiplier || "4.8x"}</span>
                     <span className="kpi-delta negative-good">
-                      <ArrowUpRight size={14} /> Top Quartile
+                      <ArrowUpRight size={14} /> {kpiData?.intervention_count != null ? `${kpiData.intervention_count} logged packages` : "Top Quartile"}
                     </span>
                   </div>
                   <span className="kpi-subtext">Intervention savings vs compensation bump</span>
@@ -2325,6 +2333,62 @@ export default function App() {
           {/* TAB 3: DEPARTMENT RADAR & CAPACITY */}
           {activeTab === 'departments' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+              {/* Executive Department Radar KPI Banner */}
+              <div className="dept-radar-banner">
+                <div className="dept-radar-kpi-card">
+                  <div className="dept-radar-kpi-icon indigo">
+                    <Building2 size={20} />
+                  </div>
+                  <div>
+                    <div className="dept-radar-kpi-val">{departmentData.length} Business Units</div>
+                    <div className="dept-radar-kpi-lbl">Active Enterprise Divisions</div>
+                  </div>
+                </div>
+
+                <div className="dept-radar-kpi-card">
+                  <div className="dept-radar-kpi-icon rose">
+                    <AlertTriangle size={20} />
+                  </div>
+                  <div>
+                    <div className="dept-radar-kpi-val">
+                      {departmentData.reduce((acc, d) => acc + (d.highRiskCount || 0), 0)} Staff
+                    </div>
+                    <div className="dept-radar-kpi-lbl">Urgent Flight Risk Members</div>
+                  </div>
+                </div>
+
+                <div className="dept-radar-kpi-card">
+                  <div className="dept-radar-kpi-icon amber">
+                    <Target size={20} />
+                  </div>
+                  <div>
+                    <div className="dept-radar-kpi-val">
+                      {(() => {
+                        const highest = [...departmentData].sort((a,b) => b.avgRisk - a.avgRisk)[0];
+                        return highest ? `${highest.department} (${highest.avgRisk}%)` : 'Sales (34%)';
+                      })()}
+                    </div>
+                    <div className="dept-radar-kpi-lbl">Highest Risk Division</div>
+                  </div>
+                </div>
+
+                <div className="dept-radar-kpi-card">
+                  <div className="dept-radar-kpi-icon emerald">
+                    <ShieldCheck size={20} />
+                  </div>
+                  <div>
+                    <div className="dept-radar-kpi-val">
+                      {(() => {
+                        const lowest = [...departmentData].sort((a,b) => a.avgRisk - b.avgRisk)[0];
+                        return lowest ? `${lowest.department} (${lowest.avgRisk}%)` : 'HR (18%)';
+                      })()}
+                    </div>
+                    <div className="dept-radar-kpi-lbl">Most Resilient Division</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Department Cards Grid */}
               <div className="grid-3-col">
                 {departmentData.map(d => {
                   const query = (deptSearchQueries[d.department] || '').trim();
@@ -2338,31 +2402,71 @@ export default function App() {
                     : [];
                   const topRiskEmps = [...deptEmps].sort((a, b) => b.riskScore - a.riskScore).slice(0, 3);
 
+                  // Department Icon & Subtitle
+                  const isSales = d.department.toLowerCase().includes('sales');
+                  const isRD = d.department.toLowerCase().includes('research') || d.department.toLowerCase().includes('development');
+                  const deptIcon = isSales ? <TrendingUp size={18} /> : (isRD ? <Cpu size={18} /> : <Users size={18} />);
+                  const deptSub = isSales 
+                    ? 'Commercial & Revenue Operations' 
+                    : (isRD ? 'Core Engineering & Scientific Lab' : 'People Operations & Workplace Culture');
+
                   return (
                     <div key={d.department} className="chart-card dept-radar-card">
-                      <div className="card-title-row">
-                        <span style={{ fontWeight: 800, fontSize: '1.15rem' }}>{d.department}</span>
+                      <div className="dept-card-header">
+                        <div className="dept-header-left">
+                          <div className="dept-icon-box">
+                            {deptIcon}
+                          </div>
+                          <div>
+                            <div className="dept-title-text">{d.department}</div>
+                            <div className="dept-subtitle-text">{deptSub}</div>
+                          </div>
+                        </div>
                         <span className={`risk-badge ${d.avgRisk > 30 ? 'critical' : d.avgRisk > 20 ? 'medium' : 'low'}`}>
                           {d.avgRisk}% Risk
                         </span>
                       </div>
 
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, background: 'var(--bg-input)', padding: 12, borderRadius: 10 }}>
-                        <div className="metric-pill">
-                          <span>Total Headcount</span>
-                          <span>{d.headCount} Employees</span>
+                      {/* 4 Distinct Metric Micro-Boxes */}
+                      <div className="dept-metrics-grid">
+                        <div className="dept-metric-box">
+                          <div className="dept-metric-box-header">
+                            <span className="dept-metric-box-title">Headcount</span>
+                            <Users size={14} className="dept-metric-icon blue" />
+                          </div>
+                          <div className="dept-metric-box-val">
+                            {d.headCount} <span className="dept-metric-box-unit">staff</span>
+                          </div>
                         </div>
-                        <div className="metric-pill">
-                          <span>High Flight Risk</span>
-                          <span style={{ color: d.highRiskCount > 5 ? '#fb7185' : 'inherit' }}>{d.highRiskCount} Members</span>
+
+                        <div className="dept-metric-box">
+                          <div className="dept-metric-box-header">
+                            <span className="dept-metric-box-title">High Risk</span>
+                            <AlertTriangle size={14} className="dept-metric-icon rose" />
+                          </div>
+                          <div className="dept-metric-box-val rose">
+                            {d.highRiskCount} <span className="dept-metric-box-unit">critical</span>
+                          </div>
                         </div>
-                        <div className="metric-pill">
-                          <span>Average CTC</span>
-                          <span>₹{(d.avgSalary / 100000).toFixed(1)} LPA</span>
+
+                        <div className="dept-metric-box">
+                          <div className="dept-metric-box-header">
+                            <span className="dept-metric-box-title">Average CTC</span>
+                            <IndianRupee size={14} className="dept-metric-icon emerald" />
+                          </div>
+                          <div className="dept-metric-box-val">
+                            ₹{(d.avgSalary / 100000).toFixed(1)} <span className="dept-metric-box-unit">LPA</span>
+                          </div>
                         </div>
-                        <div className="metric-pill">
-                          <span>Attrition Forecast</span>
-                          <span style={{ color: '#fb923c' }}>{d.attritionForecast}</span>
+
+                        <div className="dept-metric-box">
+                          <div className="dept-metric-box-header">
+                            <span className="dept-metric-box-title">Attrition</span>
+                            <Activity size={14} className="dept-metric-icon amber" />
+                          </div>
+                          <div className="dept-metric-box-val amber">
+                            {d.attritionForecast}
+                          </div>
                         </div>
                       </div>
 
@@ -2383,7 +2487,7 @@ export default function App() {
                           <Search size={14} />
                           <input 
                             type="text" 
-                            placeholder={`Search ${d.department} by ID or name...`}
+                            placeholder={`Search ${d.department}...`}
                             value={deptSearchQueries[d.department] || ''}
                             onChange={(e) => setDeptSearchQueries(prev => ({ ...prev, [d.department]: e.target.value }))}
                           />
@@ -2407,50 +2511,48 @@ export default function App() {
                             <span>No employee found in {d.department} matching "{query}"</span>
                           </div>
                         ) : (
-                          <div className="dept-emp-results-list">
+                          <div className="dept-emp-results-list search-results">
                             {matchedEmps.slice(0, 5).map(emp => (
-                              <div key={emp.id} className="dept-emp-item">
-                                <div 
-                                  className="dept-emp-left" 
-                                  title="View dossier"
-                                  onClick={() => { setSelectedEmployee(emp); setIsModalOpen(true); }}
-                                >
-                                  <img src={emp.avatar} alt={emp.name} className="table-avatar" style={{ width: 34, height: 34 }} />
-                                  <div style={{ minWidth: 0 }}>
+                              <div 
+                                key={emp.id} 
+                                className="dept-emp-item"
+                                title={`Click to view ${emp.name}'s complete dossier`}
+                                onClick={() => { setSelectedEmployee(emp); setIsModalOpen(true); }}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <div className="dept-emp-left">
+                                  <img 
+                                    src={emp.avatar} 
+                                    alt=""
+                                    aria-hidden="true"
+                                    className="table-avatar" 
+                                    style={{ width: 32, height: 32, borderRadius: 8, flexShrink: 0 }} 
+                                  />
+                                  <div style={{ minWidth: 0, overflow: 'hidden' }}>
                                     <div className="dept-emp-name">{emp.name}</div>
                                     <div className="dept-emp-sub">{emp.id} • {emp.role}</div>
                                   </div>
                                 </div>
                                 <div className="dept-emp-right">
-                                  <span className={`risk-badge ${emp.riskTier === 'Critical' ? 'critical' : emp.riskTier === 'High' ? 'high' : emp.riskTier === 'Medium' ? 'medium' : 'low'}`} style={{ padding: '2px 7px', fontSize: '0.72rem' }}>
+                                  <span 
+                                    className={`risk-badge ${emp.riskTier === 'Critical' ? 'critical' : emp.riskTier === 'High' ? 'high' : emp.riskTier === 'Medium' ? 'medium' : 'low'}`} 
+                                    style={{ padding: '3px 8px', fontSize: '0.72rem', fontWeight: 700 }}
+                                  >
                                     {emp.riskScore}%
                                   </span>
-                                  <div className="dept-emp-actions">
-                                    <button 
-                                      className="icon-btn"
-                                      title="AI Copilot Plan"
-                                      onClick={() => askCopilotAboutEmployee(emp)}
-                                      style={{ width: 26, height: 26 }}
-                                    >
-                                      <Sparkles size={12} />
-                                    </button>
-                                    <button 
-                                      className="icon-btn"
-                                      title="Simulate in What-If"
-                                      onClick={() => { setSimTargetEmp(emp); navigateTo('simulator'); }}
-                                      style={{ width: 26, height: 26 }}
-                                    >
-                                      <Sliders size={12} />
-                                    </button>
-                                    <button 
-                                      className="icon-btn"
-                                      title="Profile Dossier"
-                                      onClick={() => { setSelectedEmployee(emp); setIsModalOpen(true); }}
-                                      style={{ width: 26, height: 26 }}
-                                    >
-                                      <UserCheck size={12} />
-                                    </button>
-                                  </div>
+                                  <button 
+                                    className="icon-btn"
+                                    title={`Simulate retention levers for ${emp.name}`}
+                                    onClick={(e) => { 
+                                      e.stopPropagation(); 
+                                      setSimTargetEmp(emp); 
+                                      navigateTo('simulator'); 
+                                    }}
+                                    style={{ width: 28, height: 28, flexShrink: 0 }}
+                                    aria-label="Simulate levers"
+                                  >
+                                    <Sliders size={13} />
+                                  </button>
                                 </div>
                               </div>
                             ))}
@@ -2476,48 +2578,46 @@ export default function App() {
                           </div>
                           <div className="dept-emp-results-list">
                             {topRiskEmps.map(emp => (
-                              <div key={emp.id} className="dept-emp-item">
-                                <div 
-                                  className="dept-emp-left"
-                                  title="View dossier"
-                                  onClick={() => { setSelectedEmployee(emp); setIsModalOpen(true); }}
-                                >
-                                  <img src={emp.avatar} alt={emp.name} className="table-avatar" style={{ width: 34, height: 34 }} />
-                                  <div style={{ minWidth: 0 }}>
+                              <div 
+                                key={emp.id} 
+                                className="dept-emp-item"
+                                title={`Click to view ${emp.name}'s complete dossier`}
+                                onClick={() => { setSelectedEmployee(emp); setIsModalOpen(true); }}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <div className="dept-emp-left">
+                                  <img 
+                                    src={emp.avatar} 
+                                    alt=""
+                                    aria-hidden="true"
+                                    className="table-avatar" 
+                                    style={{ width: 32, height: 32, borderRadius: 8, flexShrink: 0 }} 
+                                  />
+                                  <div style={{ minWidth: 0, overflow: 'hidden' }}>
                                     <div className="dept-emp-name">{emp.name}</div>
                                     <div className="dept-emp-sub">{emp.id} • {emp.role}</div>
                                   </div>
                                 </div>
                                 <div className="dept-emp-right">
-                                  <span className={`risk-badge ${emp.riskTier === 'Critical' ? 'critical' : emp.riskTier === 'High' ? 'high' : emp.riskTier === 'Medium' ? 'medium' : 'low'}`} style={{ padding: '2px 7px', fontSize: '0.72rem' }}>
+                                  <span 
+                                    className={`risk-badge ${emp.riskTier === 'Critical' ? 'critical' : emp.riskTier === 'High' ? 'high' : emp.riskTier === 'Medium' ? 'medium' : 'low'}`} 
+                                    style={{ padding: '3px 8px', fontSize: '0.72rem', fontWeight: 700 }}
+                                  >
                                     {emp.riskScore}%
                                   </span>
-                                  <div className="dept-emp-actions">
-                                    <button 
-                                      className="icon-btn"
-                                      title="AI Copilot Plan"
-                                      onClick={() => askCopilotAboutEmployee(emp)}
-                                      style={{ width: 26, height: 26 }}
-                                    >
-                                      <Sparkles size={12} />
-                                    </button>
-                                    <button 
-                                      className="icon-btn"
-                                      title="Simulate in What-If"
-                                      onClick={() => { setSimTargetEmp(emp); navigateTo('simulator'); }}
-                                      style={{ width: 26, height: 26 }}
-                                    >
-                                      <Sliders size={12} />
-                                    </button>
-                                    <button 
-                                      className="icon-btn"
-                                      title="Profile Dossier"
-                                      onClick={() => { setSelectedEmployee(emp); setIsModalOpen(true); }}
-                                      style={{ width: 26, height: 26 }}
-                                    >
-                                      <UserCheck size={12} />
-                                    </button>
-                                  </div>
+                                  <button 
+                                    className="icon-btn"
+                                    title={`Simulate retention levers for ${emp.name}`}
+                                    onClick={(e) => { 
+                                      e.stopPropagation(); 
+                                      setSimTargetEmp(emp); 
+                                      navigateTo('simulator'); 
+                                    }}
+                                    style={{ width: 28, height: 28, flexShrink: 0 }}
+                                    aria-label="Simulate levers"
+                                  >
+                                    <Sliders size={13} />
+                                  </button>
                                 </div>
                               </div>
                             ))}
@@ -2811,7 +2911,12 @@ export default function App() {
                       if (found) setSimTargetEmp(found);
                     }}
                   >
-                    {employees.slice(0, 40).map(e => (
+                    {/* First 40 employees, plus the current target if it is not among them
+                        (otherwise the select falls back to showing the first option's name) */}
+                    {(simTargetEmp && !employees.slice(0, 40).some(e => e.id === simTargetEmp.id)
+                      ? [simTargetEmp, ...employees.slice(0, 40)]
+                      : employees.slice(0, 40)
+                    ).map(e => (
                       <option key={e.id} value={e.id}>
                         {e.name} ({e.role} - Risk: {e.riskScore}%)
                       </option>
@@ -2970,7 +3075,7 @@ export default function App() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
                     <span style={{ color: 'var(--text-muted)' }}>Calculated Package Budget (Cost):</span>
                     <span style={{ fontWeight: 700, color: '#38bdf8' }}>
-                      ₹{(Math.round((simTargetEmp?.salary || 0) * (simSalaryDelta / 100)) + simBonusAmount).toLocaleString('en-IN')}
+                      ₹{simulatedRisk.packageCost.toLocaleString('en-IN')}
                     </span>
                   </div>
 
@@ -2984,7 +3089,7 @@ export default function App() {
                     <span style={{ fontWeight: 800, color: '#34d399', alignSelf: 'center' }}>+₹{simulatedRisk.costSavings.toLocaleString('en-IN')}</span>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, borderTop: '1px solid var(--border-subtle)', paddingTop: 10, marginTop: 2 }}>
+                  <div className="dual-roi-metrics-grid">
                     <div style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-subtle)' }}>
                       <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>Gross Benefit Multiple</div>
                       <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#a78bfa', marginTop: 2 }}>
@@ -3362,7 +3467,7 @@ export default function App() {
                     </p>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, margin: '14px 0' }}>
+                  <div className="confusion-matrix-grid">
                     <div style={{ background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.3)', padding: 14, borderRadius: 12, textAlign: 'center' }}>
                       <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#34d399' }}>{modelMetrics.confusionMatrix?.trueNegative || 230}</div>
                       <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 4 }}>True Negatives (Stayed)</div>
