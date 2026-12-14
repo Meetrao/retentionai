@@ -1,7 +1,7 @@
 # Graph Report - Retention-AI  (2026-12-15)
 
 ## Corpus Check
-- 19 files · ~31,785 words
+- 19 files · ~31,925 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 7 file(s) not represented in the graph (top: (none) 2, .joblib 2, .css 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `97179897`
+- Built from commit: `d6ccaef0`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -35,23 +35,23 @@
 3. `3. End-to-End Navigation & Feature Guide` - 10 edges
 4. `AttritionAnalyzer` - 9 edges
 5. `train_and_evaluate_models()` - 9 edges
-6. `copilot_query()` - 8 edges
-7. `predict_risk_pct()` - 8 edges
-8. `record_intervention()` - 8 edges
+6. `predict_risk_pct()` - 8 edges
+7. `record_intervention()` - 8 edges
+8. `copilot_query()` - 8 edges
 9. `RetentionAI: Master Architectural Blueprint, Navigation Guide & Judge Presentation Manual` - 8 edges
-10. `insert_employee()` - 7 edges
+10. `simulate_with_model()` - 7 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `init_service()` --calls--> `train_and_evaluate_models()`  [EXTRACTED]
+  backend/main.py → backend/ml_pipeline.py
+- `predict_risk_pct()` --calls--> `add_engineered_features()`  [EXTRACTED]
+  backend/main.py → backend/ml_pipeline.py
+- `init_service()` --calls--> `add_engineered_features()`  [EXTRACTED]
   backend/main.py → backend/ml_pipeline.py
 - `generate_mock_data()` --calls--> `get_db_connection()`  [EXTRACTED]
   backend/data_generator.py → backend/database.py
 - `generate_mock_data()` --calls--> `init_db()`  [EXTRACTED]
   backend/data_generator.py → backend/database.py
-- `generate_mock_data()` --calls--> `insert_employee()`  [EXTRACTED]
-  backend/data_generator.py → backend/database.py
-- `authenticate()` --calls--> `verify_password()`  [EXTRACTED]
-  backend/database.py → backend/security.py
 
 ## Import Cycles
 - None detected.

@@ -148,7 +148,7 @@ RetentionAI features 8 tabs and 3 user roles accessible from the left-hand sideb
 * **What You See:**
   1. **5 Executive Metric Cards:**
      * *Total Workforce:* 1,470 personnel.
-     * *Predicted Attrition Rate:* Average model flight probability (27.9%; historical attrition in the dataset is 16.1%).
+     * *Predicted Attrition Rate:* Average model flight probability (27.9%; historical attrition in the dataset is 16.1%). The badge beside it shows how much logged retention plans have lowered that average since the backend started (−0.05 points from the 2 seeded plans). The dataset has no history, so there is no month-over-month figure.
      * *High Flight Risk Headcount:* High and Critical tier employees (164 staff, 81 of them Critical).
      * *Cost at Risk:* Risk-weighted replacement cost for those 164 employees (₹34.89 Crores).
      * *Retention ROI Multiplier:* Model-predicted replacement cost avoided across every logged intervention, divided by what those packages cost (5.5× from the 2 sample packages; ₹23.1 Lakhs protected). It updates each time a plan is committed.

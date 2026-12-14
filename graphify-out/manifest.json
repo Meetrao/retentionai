@@ -24,9 +24,9 @@
     "semantic_hash": "18eb3a5130dbe0d779cdf0a2eb8cd5e2"
   },
   "backend/main.py": {
-    "mtime": 1797242739.404786,
-    "seen": 1797242751.9386408,
-    "ast_hash": "0362b9d47b16b4995855af664b64a5db",
+    "mtime": 1797278101.4133916,
+    "seen": 1797278152.203209,
+    "ast_hash": "8330e873c5c8ff8041ba44bb66433f04",
     "semantic_hash": ""
   },
   "backend/ml_models.py": {
@@ -66,9 +66,9 @@
     "semantic_hash": "c0b52d94da784bdb4cfb802173c2557d"
   },
   "frontend/src/App.jsx": {
-    "mtime": 1797277957.2797637,
-    "seen": 1797277997.900666,
-    "ast_hash": "1c738423c17ea0a4c8490a09f46afebc",
+    "mtime": 1797278101.4142046,
+    "seen": 1797278152.2032151,
+    "ast_hash": "06eea8b663995ff9b73c8836ab1ad872",
     "semantic_hash": ""
   },
   "frontend/src/data/mockData.js": {
@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "docs/RETENTION_AI_MASTER_GUIDE.md": {
-    "mtime": 1797276464.2517037,
-    "seen": 1797276486.6924758,
-    "ast_hash": "b851dca0e59f0c5f9d2f313592da9b13",
+    "mtime": 1797278149.812639,
+    "seen": 1797278152.203221,
+    "ast_hash": "41241fb4f0b416f1006baee071937196",
     "semantic_hash": ""
   },
   "frontend/README.md": {

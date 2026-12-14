@@ -95,8 +95,13 @@ AVATARS = [
 ]
 
 
+# Company-wide average risk at startup, before any intervention re-scores an employee.
+# The dashboard compares the live average against it.
+baseline_avg_risk: Optional[float] = None
+
+
 def init_service():
-    global model, preprocessor, metrics_data, cached_df, cached_scored_employees
+    global model, preprocessor, metrics_data, cached_df, cached_scored_employees, baseline_avg_risk
     
     # 1. Load ML Model & Preprocessor
     if os.path.exists(MODEL_PATH) and os.path.exists(PREPROCESSOR_PATH):
@@ -180,6 +185,7 @@ def init_service():
             })
             
         cached_scored_employees = scored_list
+        baseline_avg_risk = sum(e['riskScore'] for e in scored_list) / len(scored_list)
         print(f"✓ Processed & scored {len(cached_scored_employees)} employees with ML model.")
 
 init_service()
@@ -208,7 +214,10 @@ def get_workforce_kpis():
         
     total = len(cached_scored_employees)
     high_critical = [e for e in cached_scored_employees if e['riskTier'] in ['Critical', 'High']]
-    avg_risk = round(sum(e['riskScore'] for e in cached_scored_employees) / total, 1)
+    raw_avg_risk = sum(e['riskScore'] for e in cached_scored_employees) / total
+    avg_risk = round(raw_avg_risk, 1)
+    # Change since startup, driven only by logged interventions (the dataset has no history).
+    rate_change = round(raw_avg_risk - baseline_avg_risk, 2) if baseline_avg_risk is not None else None
     
     # Financial Cost at Risk (~1.5x salary for at-risk employees)
     total_cost_at_risk = sum(int(e['salary'] * 1.5 * (e['riskScore'] / 100)) for e in high_critical)
@@ -222,6 +231,7 @@ def get_workforce_kpis():
     return {
         "total_workforce": total,
         "predicted_attrition_rate": f"{avg_risk}%",
+        "attrition_rate_change_pts": rate_change,
         "high_risk_headcount": len(high_critical),
         "cost_at_risk_inr": total_cost_at_risk,
         "cost_at_risk_formatted": f"₹{(total_cost_at_risk / 10000000):.2f} Cr",

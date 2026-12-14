@@ -1937,9 +1937,14 @@ export default function App() {
                   </div>
                   <div className="kpi-value-row">
                     <span className="kpi-value">{kpiData?.predicted_attrition_rate || "27.9%"}</span>
-                    <span className="kpi-delta negative-good">
-                      <ArrowDownRight size={14} /> -3.2% MoM
-                    </span>
+                    {kpiData?.attrition_rate_change_pts != null && (
+                      <span className={`kpi-delta ${kpiData.attrition_rate_change_pts > 0 ? 'positive-bad' : 'negative-good'}`}>
+                        {kpiData.attrition_rate_change_pts > 0 ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}{' '}
+                        {kpiData.attrition_rate_change_pts === 0
+                          ? 'No change yet'
+                          : `${kpiData.attrition_rate_change_pts > 0 ? '+' : '−'}${Math.abs(kpiData.attrition_rate_change_pts).toFixed(2)} pts from plans`}
+                      </span>
+                    )}
                   </div>
                   <span className="kpi-subtext">Calculated across {kpiData?.total_workforce || 1470} active team members</span>
                 </div>
