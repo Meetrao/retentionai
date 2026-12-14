@@ -275,7 +275,7 @@ graph TD
     Switcher --> R2["Team Lead (Engineering / Sales Manager)"]
     Switcher --> R3["Data Scientist (ML Engineer / People Analytics)"]
 
-    R1 --> P1["Allowed Tabs:<br/>• Dashboard<br/>• Directory<br/>• Departments<br/>• 9-Box Matrix<br/>• Playbook<br/>• Interventions"]
+    R1 --> P1["Allowed Tabs:<br/>• Dashboard<br/>• Directory<br/>• Departments<br/>• 9-Box Matrix<br/>• What-If Simulator<br/>• Playbook<br/>• Interventions"]
     R2 --> P2["Allowed Tabs:<br/>• Directory (Scoped to Team)<br/>• 9-Box Matrix<br/>• What-If Simulator<br/>• Interventions"]
     R3 --> P3["Allowed Tabs:<br/>• ML Models & Governance<br/>• Directory<br/>• 9-Box Matrix<br/>• Simulator"]
 ```

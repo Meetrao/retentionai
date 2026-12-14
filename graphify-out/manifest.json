@@ -66,9 +66,9 @@
     "semantic_hash": "c0b52d94da784bdb4cfb802173c2557d"
   },
   "frontend/src/App.jsx": {
-    "mtime": 1797237452.6857812,
-    "seen": 1797242751.938648,
-    "ast_hash": "598d33c87ab639c20e542b7a69a4a7ca",
+    "mtime": 1797276464.2512727,
+    "seen": 1797276486.69247,
+    "ast_hash": "f99991636d9b701481c9d90f320424fa",
     "semantic_hash": ""
   },
   "frontend/src/data/mockData.js": {
@@ -96,9 +96,9 @@
     "semantic_hash": "4656735288fc7b88dd247c0932ed9035"
   },
   "README.md": {
-    "mtime": 1797237452.6830237,
-    "seen": 1797242751.9386518,
-    "ast_hash": "19a594cd15e6f667aa05de35a7f47b39",
+    "mtime": 1797242961.7819276,
+    "seen": 1797276486.6924741,
+    "ast_hash": "1e6798ef0f2afb5ff3c53f9ffc8ecf76",
     "semantic_hash": ""
   },
   "backend/requirements.txt": {
@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "docs/RETENTION_AI_MASTER_GUIDE.md": {
-    "mtime": 1797241102.5885913,
-    "seen": 1797242751.938653,
-    "ast_hash": "176a22083d63fce50b837b79d8487b4b",
+    "mtime": 1797276464.2517037,
+    "seen": 1797276486.6924758,
+    "ast_hash": "b851dca0e59f0c5f9d2f313592da9b13",
     "semantic_hash": ""
   },
   "frontend/README.md": {

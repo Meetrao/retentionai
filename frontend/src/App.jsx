@@ -35,7 +35,7 @@ export const ROLE_PERMISSIONS = {
     badge: 'HR Administrator',
     tagline: 'Enterprise Workforce Overview, Departmental Capacity & Retention Policy Governance',
     defaultTab: 'dashboard',
-    allowedTabs: ['dashboard', 'directory', 'departments', 'matrix', 'playbook', 'interventions'],
+    allowedTabs: ['dashboard', 'directory', 'departments', 'matrix', 'simulator', 'playbook', 'interventions'],
     canExportDossier: true,
     canSimulate: true,
     canApprovePlans: true,
