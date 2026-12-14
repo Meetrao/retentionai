@@ -40,7 +40,7 @@ flowchart LR
     subgraph Backend ["Backend (Port 8000)"]
         API["FastAPI REST Server"]
         Engine["Scoring Engine & Caching"]
-        DB["SQLite with Fernet Encryption"]
+        DB["In-Memory Data (loaded from CSV)"]
         Copilot["Natural Language AI Copilot"]
     end
 
@@ -64,7 +64,7 @@ flowchart LR
 | **Icons & Visuals** | **Lucide React + Recharts** | Modern SVG iconography with dynamic, animated charting (Bar, Area, and Distribution graphs). |
 | **Backend API** | **FastAPI (Python 3.13)** | Asynchronous, Pythonic REST API with automatic Swagger OpenAPI documentation, type validation via Pydantic, and model-backed simulations in tens of milliseconds. |
 | **Data Engine & ML** | **Scikit-Learn, Pandas, NumPy** | Industry gold standard for tabular classification pipelines, feature transformations, and ensemble voting models. |
-| **Database & Security** | **SQLite + Cryptography (Fernet)** | Zero-configuration local relational database with AES-128 encryption for sensitive employee compensation and emails. |
+| **Data Storage** | **In-memory (Pandas)** | The API loads `HR_Analytics.csv` at startup and keeps scores and the interventions log in memory. There is no database and no encryption in the running app, and the log resets when the backend restarts. |
 
 ---
 
@@ -264,7 +264,9 @@ RetentionAI features 8 tabs and 3 user roles accessible from the left-hand sideb
 
 ## 4. Role-Based Access Control (RBAC) Walkthrough
 
-RetentionAI includes a top-bar **Persona Switcher** that adapts the application interface based on corporate governance roles:
+RetentionAI includes a top-bar **Persona Switcher** that adapts the application interface based on corporate governance roles.
+
+> **Note:** the roles only change what the React UI shows. There is no login, and the API has no authentication and allows requests from any origin (CORS `*`), so anyone who can reach port 8000 can call every endpoint. Treat this as a demo of role-based views, not as access control.
 
 ```mermaid
 graph TD
@@ -381,8 +383,8 @@ journey
 * **Choreographed Actions:**
   1. **Flip Top-Bar Persona Switcher to "Data Scientist":** The sidebar automatically updates to show the **ML Engine (`#/models`)** tab.
      * *Talking Point:* *"For data science and compliance stakeholders, we don't treat ML as a black box. Our champion model is a calibrated Soft-Voting Ensemble combining Logistic Regression, HistGradientBoosting, and Neural Networks, achieving an 86.05% test accuracy and a 0.811 ROC-AUC score."*
-  2. **Highlight Privacy & Encryption:**
-     * *Talking Point:* *"Under the hood, all sensitive employee compensation and PII data in our SQLite database is secured using AES-128 Fernet encryption."*
+  2. **Be Straight About Data Protection:**
+     * *Talking Point:* *"This prototype runs entirely on one machine on the public IBM dataset, so no real employee data leaves the laptop. The role switcher shows how views would differ per role; for production, the roadmap is server-side login and role checks on every API call, encrypted storage for compensation and contact fields, and a restricted CORS policy."*
   3. **The Final Closing Line:**
      * *Look directly at the judges:*
      > *"Judges, RetentionAI turns HR from an emotional, reactive cost center into a quantifiable, ROI-positive talent engine. We don't just predict who leaves—we empower leaders to keep them. Thank you, and we look forward to your questions!"*
@@ -412,10 +414,14 @@ journey
 > **Winning Answer:** *"Existing HR systems are systems of record—they store static records and tell you who resigned last month. RetentionAI is a **system of intelligence and intervention**. We provide real-time ML flight probabilities, an interactive What-If Simulator that models financial ROI before spending budget, and an AI Copilot that drafts personalized 1-on-1 manager talking points."*
 
 #### Q3: "Can the model handle new data or different industries?"
-> **Winning Answer:** *"Yes. Our backend includes an active SQLite database with encrypted records, and our training pipeline in `ml_pipeline.py` is fully automated. In the ML Engine tab, administrators can upload new workforce datasets or click 'Trigger Model Re-Training' to refit the ensemble and update weights on the fly."*
+> **Winning Answer:** *"Yes. The training pipeline in `ml_pipeline.py` is fully scripted: point it at a new CSV with the same columns, run it, and it refits all five models, picks the champion, and saves the model, preprocessor, and metrics that the API loads at startup. Wiring that into a one-click upload-and-retrain flow in the UI is next on our roadmap."*
+>
+> *(Note for presenters: the 'Trigger Model Re-Training' button in the ML Engine tab is a UI mock-up. It shows a toast after 2 seconds and does not retrain anything, and there is no dataset upload. Do not click it as proof of retraining.)*
 
 #### Q4: "How is sensitive employee salary and email data protected?"
-> **Winning Answer:** *"We take enterprise data governance seriously. The backend database implements Fernet symmetric AES encryption for all compensation and contact fields. Furthermore, our API supports anonymized query modes, and our front-end Role-Based Access Control restricts sensitive simulation levers from unauthorized viewers."*
+> **Winning Answer:** *"Honestly, in this hackathon build it isn't yet, which is why we only run it on the public IBM dataset and locally. The role switcher controls what each persona sees in the UI, but it is not enforced on the server. Before real employee data goes in, we'd add login with role checks on every API endpoint, encrypt compensation and contact fields at rest, restrict CORS to our own frontend, and put it behind HTTPS."*
+>
+> *(Note for presenters: the running app has no database, no encryption, no API authentication, and no anonymized query mode. `backend/database.py` and `backend/security.py` contain an unused SQLite + Fernet prototype that the API never imports. Do not claim encryption is in place.)*
 
 #### Q5: "Wait, ₹1.17 Lakhs cost and ₹17.51 Lakhs replacement cost avoided does not equal 6.3× ROI under standard formulas (₹17.51L / ₹1.17L = 15.0×). How do those numbers reconcile?"
 > **Winning Answer (Delivered with a confident smile):**
@@ -448,8 +454,8 @@ Retention-AI/
 │   ├── best_model.joblib        # Serialized champion soft-voting ensemble
 │   ├── preprocessor.joblib      # Serialized Scikit-Learn ColumnTransformer
 │   ├── model_metrics.json       # Exported accuracy, ROC-AUC, confusion matrix
-│   ├── database.py              # SQLite storage with Fernet encryption
-│   ├── security.py              # Cryptographic hashing & encryption utilities
+│   ├── database.py              # Unused prototype: SQLite storage with Fernet encryption (not imported by the API)
+│   ├── security.py              # Unused prototype: hashing & encryption helpers (only database.py uses them)
 │   └── requirements.txt         # FastAPI, scikit-learn, joblib, pandas dependencies
 └── frontend/
     ├── src/
