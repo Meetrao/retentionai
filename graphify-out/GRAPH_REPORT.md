@@ -1,17 +1,17 @@
 # Graph Report - Retention-AI  (2026-12-15)
 
 ## Corpus Check
-- 29 files · ~24,230 words
+- 29 files · ~23,881 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 7 file(s) not represented in the graph (top: (none) 2, .joblib 2, .css 2)
+- Unclassified: 9 file(s) not represented in the graph (top: (none) 3, .joblib 2, .css 2)
 
 ## Summary
-- 294 nodes · 551 edges · 12 communities (10 shown, 2 thin omitted)
+- 295 nodes · 550 edges · 11 communities (9 shown, 2 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 3 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `3d0c095e`
+- Built from commit: `d199e4a3`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -27,36 +27,35 @@
 - Launch Script
 - React + Vite
 - AttritionAnalyzer
-- get
 
 ## God Nodes (most connected - your core abstractions)
-1. `App()` - 14 edges
+1. `App()` - 15 edges
 2. `EmployeeDetail()` - 12 edges
-3. `get_db_connection()` - 11 edges
-4. `RetentionAI – Enterprise AI‑Powered Workforce Retention Platform` - 11 edges
+3. `RetentionAI – Enterprise AI‑Powered Workforce Retention Platform` - 11 edges
+4. `get_db_connection()` - 11 edges
 5. `Avatar()` - 10 edges
 6. `react` - 10 edges
 7. `AttritionAnalyzer` - 9 edges
 8. `main_export()` - 9 edges
-9. `People()` - 9 edges
-10. `train_and_evaluate_models()` - 9 edges
+9. `train_and_evaluate_models()` - 9 edges
+10. `postJSON()` - 8 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `init_service()` --calls--> `train_and_evaluate_models()`  [EXTRACTED]
   backend/main.py → backend/ml_pipeline.py
-- `predict_risk_pct()` --calls--> `add_engineered_features()`  [EXTRACTED]
-  backend/main.py → backend/ml_pipeline.py
-- `init_service()` --calls--> `add_engineered_features()`  [EXTRACTED]
-  backend/main.py → backend/ml_pipeline.py
-- `main_export()` --calls--> `get_model_metrics()`  [EXTRACTED]
-  backend/export_offline_snapshot.py → backend/main.py
-- `main_export()` --calls--> `get_workforce_kpis()`  [EXTRACTED]
-  backend/export_offline_snapshot.py → backend/main.py
+- `App()` --calls--> `Alerts()`  [EXTRACTED]
+  frontend/src/App.jsx → frontend/src/components/Overlays.jsx
+- `App()` --calls--> `Copilot()`  [EXTRACTED]
+  frontend/src/App.jsx → frontend/src/components/Overlays.jsx
+- `App()` --calls--> `Schedule()`  [EXTRACTED]
+  frontend/src/App.jsx → frontend/src/components/Overlays.jsx
+- `App()` --calls--> `TalkingPoints()`  [EXTRACTED]
+  frontend/src/App.jsx → frontend/src/components/Overlays.jsx
 
 ## Import Cycles
 - None detected.
 
-## Communities (12 total, 2 thin omitted)
+## Communities (11 total, 2 thin omitted)
 
 ### Community 0 - "Frontend Tooling Deps"
 Cohesion: 0.08
@@ -67,16 +66,16 @@ Cohesion: 0.19
 Nodes (13): generate_mock_data(), authenticate(), get_db_connection(), get_employee_data(), init_db(), insert_employee(), update_employee_metrics(), generate_healthcare_attrition_csv() (+5 more)
 
 ### Community 2 - "App.jsx"
-Cohesion: 0.09
-Nodes (53): App(), initialDark(), initialRole(), NO_FILTERS, Alerts(), Copilot(), Schedule(), SLOTS (+45 more)
+Cohesion: 0.08
+Nodes (54): App(), initialDark(), initialRole(), NO_FILTERS, Alerts(), Copilot(), Schedule(), SLOTS (+46 more)
 
 ### Community 3 - "ML Training Pipeline"
 Cohesion: 0.12
 Nodes (4): build_preprocessor(), find_dataset_path(), load_and_preprocess_data(), train_and_evaluate_models()
 
 ### Community 4 - "main.py"
-Cohesion: 0.08
-Nodes (21): apply_levers(), avg_effect(), cohort_lever_effects(), commit_intervention(), CommitInterventionRequest, copilot_query(), CopilotRequest, describe_effect() (+13 more)
+Cohesion: 0.05
+Nodes (32): frontend_model_metrics(), main_export(), apply_levers(), avg_effect(), cohort_lever_effects(), commit_intervention(), CommitInterventionRequest, copilot_query() (+24 more)
 
 ### Community 5 - "3. End-to-End Navigation & Feature Guide"
 Cohesion: 0.11
@@ -94,10 +93,6 @@ Nodes (16): 5.1 The 60-Second Elevator Pitch, 5.2 The 3-Minute Live Demo Script 
 Cohesion: 0.50
 Nodes (3): Expanding the ESLint configuration, React Compiler, React + Vite
 
-### Community 11 - "get"
-Cohesion: 0.10
-Nodes (11): frontend_model_metrics(), main_export(), get_department_breakdown(), get_employees(), get_interventions(), get_manager_talking_points(), get_model_metrics(), get_risk_anomaly_alerts() (+3 more)
-
 ## Knowledge Gaps
 - **2 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -105,7 +100,7 @@ Nodes (11): frontend_model_metrics(), main_export(), get_department_breakdown(),
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `react` connect `App.jsx` to `Frontend Tooling Deps`?**
-  _High betweenness centrality (0.032) - this node is a cross-community bridge._
+  _High betweenness centrality (0.033) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `App()` (e.g. with `initialDark()` and `initialRole()`) actually correct?**
   _`App()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `Frontend Tooling Deps` be split into smaller, more focused modules?**
@@ -113,7 +108,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Why does `lucide-react` connect `App.jsx` to `Frontend Tooling Deps`?**
   _High betweenness centrality (0.025) - this node is a cross-community bridge._
 - **Should `App.jsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.08548168249660787 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.08252853380158033 - nodes in this community are weakly interconnected._
 - **Why does `RetentionAI: Master Architectural Blueprint, Navigation Guide & Judge Presentation Manual` connect `3. End-to-End Navigation & Feature Guide` to `RetentionAI – Enterprise AI‑Powered Workforce Retention Platform`, `5.5 Anticipated Judge Questions & Winning Answers`?**
   _High betweenness centrality (0.024) - this node is a cross-community bridge._
 - **Should `ML Training Pipeline` be split into smaller, more focused modules?**

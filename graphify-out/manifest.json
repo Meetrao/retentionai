@@ -66,9 +66,9 @@
     "semantic_hash": ""
   },
   "frontend/src/App.jsx": {
-    "mtime": 1797282421.8186345,
-    "seen": 1797282936.143795,
-    "ast_hash": "99a9819db948d98e3243d777d41beb14",
+    "mtime": 1797285499.9424741,
+    "seen": 1797285622.916082,
+    "ast_hash": "643e0653f06d18b7cd790aed17f6a0ec",
     "semantic_hash": ""
   },
   "frontend/src/main.jsx": {
@@ -90,9 +90,9 @@
     "semantic_hash": "4656735288fc7b88dd247c0932ed9035"
   },
   "README.md": {
-    "mtime": 1797285262.58494,
-    "seen": 1797285279.0016131,
-    "ast_hash": "460591ef64ff8195944a67b3800e9fee",
+    "mtime": 1797285437.6913877,
+    "seen": 1797285622.916094,
+    "ast_hash": "f64f1613e571348e6b21bc9991de0282",
     "semantic_hash": ""
   },
   "backend/requirements.txt": {
@@ -114,15 +114,15 @@
     "semantic_hash": ""
   },
   "frontend/index.html": {
-    "mtime": 1797282617.9345207,
-    "seen": 1797282936.143811,
-    "ast_hash": "877e8fddfedcb8434afc783fdc692074",
+    "mtime": 1797285499.941813,
+    "seen": 1797285622.916098,
+    "ast_hash": "42865c6549f39a1dc0819fd1153d2c25",
     "semantic_hash": ""
   },
   "frontend/public/favicon.svg": {
-    "mtime": 1792990812.0641577,
-    "seen": 1797149715.145232,
-    "ast_hash": "7e840862161341271697daa99a40d76b",
+    "mtime": 1797285499.9385312,
+    "seen": 1797285622.916099,
+    "ast_hash": "3c8c0fa7e373349d7fa964ab8e042557",
     "semantic_hash": ""
   },
   "frontend/public/icons.svg": {
@@ -156,9 +156,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/ui.jsx": {
-    "mtime": 1797282274.9411812,
-    "seen": 1797282936.143797,
-    "ast_hash": "3d0df3d3cf1430f67fde05d38669409a",
+    "mtime": 1797285499.9420877,
+    "seen": 1797285622.916084,
+    "ast_hash": "e1d0b81259c950862cc5a3bb1729069f",
     "semantic_hash": ""
   },
   "frontend/src/lib.js": {

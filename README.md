@@ -1,5 +1,7 @@
 # RetentionAI – Enterprise AI‑Powered Workforce Retention Platform
 
+**Live demo:** [retentionai-tan.vercel.app](https://retentionai-tan.vercel.app) (the API is at [retentionai-api.vercel.app](https://retentionai-api.vercel.app/docs); the first load after it has been idle takes a few seconds)
+
 ---
 
 ## 🎯 What is RetentionAI?

@@ -103,10 +103,8 @@ body { background: var(--bg); color: var(--text); font-size: 14px; line-height: 
 .topbar { position: sticky; top: 0; z-index: 30; background: var(--surface); border-bottom: 1px solid var(--border); }
 .topbar-inner { max-width: 1320px; margin: 0 auto; height: 60px; padding: 0 24px; display: flex; align-items: center; gap: 28px; }
 .brand { display: inline-flex; align-items: center; gap: 9px; border: 0; background: none; cursor: pointer; font-weight: 650; font-size: 1.02rem; letter-spacing: -0.01em; color: var(--text); padding: 0; }
-.brand-mark { width: 22px; height: 22px; border-radius: 6px; background: var(--band); display: inline-flex; align-items: flex-end; justify-content: center; gap: 2px; padding-bottom: 5px; }
-.brand-mark::before, .brand-mark::after { content: ''; width: 4px; border-radius: 1px; }
-.brand-mark::before { height: 7px; background: #8c96ff; }
-.brand-mark::after { height: 11px; background: #ffb4a8; }
+.logo { flex-shrink: 0; display: block; }
+.dark .logo rect { stroke: #343c78; stroke-width: 1.5; }
 .tabs { display: flex; gap: 4px; height: 100%; }
 .tab {
   position: relative; display: inline-flex; align-items: center; gap: 7px; height: 100%; padding: 0 12px;

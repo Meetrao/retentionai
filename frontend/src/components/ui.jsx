@@ -1,6 +1,18 @@
 import { useEffect } from 'react';
 import { X } from 'lucide-react';
 
+// The RetentionAI mark: a person held in a cupped hand. Same drawing as public/favicon.svg.
+export function Logo({ size = 24 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" className="logo">
+      <rect width="32" height="32" rx="8" fill="#161b4a" />
+      <circle cx="16" cy="11.5" r="3.6" fill="#fff" />
+      <path d="M9.5 21.5c1.6-2.6 3.9-3.9 6.5-3.9s4.9 1.3 6.5 3.9" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+      <path d="M7 17.5c.8 5 4.3 8 9 8s8.2-3 9-8" stroke="#8c96ff" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+    </svg>
+  );
+}
+
 // Initials instead of stock photos: the dataset has no real faces.
 export function Avatar({ name = '', size = 32 }) {
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();

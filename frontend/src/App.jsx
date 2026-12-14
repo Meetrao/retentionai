@@ -7,6 +7,7 @@ import People from './pages/People';
 import Plans from './pages/Plans';
 import Model from './pages/Model';
 import { Alerts, Copilot, Schedule, TalkingPoints } from './components/Overlays';
+import { Logo } from './components/ui';
 import './App.css';
 
 const NO_FILTERS = { q: '', dept: 'All', tiers: [], perf: null, risk: null, sort: 'risk' };
@@ -91,7 +92,7 @@ export default function App() {
       <header className="topbar">
         <div className="topbar-inner">
           <button className="brand" onClick={() => go(role.home)} aria-label="RetentionAI home">
-            <span className="brand-mark" aria-hidden="true" />
+            <Logo size={26} />
             RetentionAI
           </button>
           <nav className="tabs" aria-label="Sections">
