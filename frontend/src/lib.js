@@ -1,6 +1,9 @@
 // Shared constants and helpers. No components here (see components/ui.jsx).
 
-export const API_BASE_URL = 'http://127.0.0.1:8000';
+// Set VITE_API_BASE_URL at build time for a deployed API. Without it, dev uses the local
+// backend and a production build runs on the bundled offline snapshot.
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL
+  || (import.meta.env.DEV ? 'http://127.0.0.1:8000' : '');
 
 // Same minimum allocation the backend uses for a package with no raise or bonus.
 export const MIN_PACKAGE_COST_INR = 75000;
@@ -74,6 +77,7 @@ export const parseHash = () => {
 };
 
 export const postJSON = async (path, body) => {
+  if (!API_BASE_URL) throw new Error('No API configured');
   const res = await fetch(`${API_BASE_URL}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -84,6 +88,7 @@ export const postJSON = async (path, body) => {
 };
 
 export const getJSON = async (path) => {
+  if (!API_BASE_URL) throw new Error('No API configured');
   const res = await fetch(`${API_BASE_URL}${path}`);
   if (!res.ok) throw new Error(`${path} returned ${res.status}`);
   return res.json();

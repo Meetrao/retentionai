@@ -22,9 +22,14 @@ app.add_middleware(
 )
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATASET_PATH = os.path.abspath(os.path.join(BASE_DIR, '..', 'HR_Analytics.csv.csv'))
-if not os.path.exists(DATASET_PATH):
-    DATASET_PATH = os.path.abspath(os.path.join(BASE_DIR, '..', 'HR_Analytics.csv'))
+# The CSV sits in the repo root; a deployed bundle may carry it beside main.py instead.
+DATASET_PATH = next(
+    (p for p in (os.path.abspath(os.path.join(d, name))
+                 for d in (os.path.join(BASE_DIR, '..'), BASE_DIR)
+                 for name in ('HR_Analytics.csv.csv', 'HR_Analytics.csv'))
+     if os.path.exists(p)),
+    os.path.abspath(os.path.join(BASE_DIR, '..', 'HR_Analytics.csv')),
+)
 
 # Load Model Artifacts
 MODEL_PATH = os.path.join(BASE_DIR, 'best_model.joblib')

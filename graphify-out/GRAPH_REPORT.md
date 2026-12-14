@@ -1,7 +1,7 @@
 # Graph Report - Retention-AI  (2026-12-15)
 
 ## Corpus Check
-- 29 files · ~24,152 words
+- 29 files · ~24,230 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 7 file(s) not represented in the graph (top: (none) 2, .joblib 2, .css 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `fd9cc346`
+- Built from commit: `3d0c095e`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -34,24 +34,24 @@
 2. `EmployeeDetail()` - 12 edges
 3. `get_db_connection()` - 11 edges
 4. `RetentionAI – Enterprise AI‑Powered Workforce Retention Platform` - 11 edges
-5. `react` - 10 edges
-6. `Avatar()` - 10 edges
-7. `main_export()` - 9 edges
-8. `AttritionAnalyzer` - 9 edges
-9. `train_and_evaluate_models()` - 9 edges
-10. `People()` - 9 edges
+5. `Avatar()` - 10 edges
+6. `react` - 10 edges
+7. `AttritionAnalyzer` - 9 edges
+8. `main_export()` - 9 edges
+9. `People()` - 9 edges
+10. `train_and_evaluate_models()` - 9 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `init_service()` --calls--> `train_and_evaluate_models()`  [EXTRACTED]
   backend/main.py → backend/ml_pipeline.py
-- `generate_mock_data()` --calls--> `get_db_connection()`  [EXTRACTED]
-  backend/data_generator.py → backend/database.py
-- `generate_mock_data()` --calls--> `init_db()`  [EXTRACTED]
-  backend/data_generator.py → backend/database.py
-- `generate_mock_data()` --calls--> `insert_employee()`  [EXTRACTED]
-  backend/data_generator.py → backend/database.py
-- `import_csv_to_db()` --calls--> `get_db_connection()`  [EXTRACTED]
-  backend/import_kaggle_dataset.py → backend/database.py
+- `predict_risk_pct()` --calls--> `add_engineered_features()`  [EXTRACTED]
+  backend/main.py → backend/ml_pipeline.py
+- `init_service()` --calls--> `add_engineered_features()`  [EXTRACTED]
+  backend/main.py → backend/ml_pipeline.py
+- `main_export()` --calls--> `get_model_metrics()`  [EXTRACTED]
+  backend/export_offline_snapshot.py → backend/main.py
+- `main_export()` --calls--> `get_workforce_kpis()`  [EXTRACTED]
+  backend/export_offline_snapshot.py → backend/main.py
 
 ## Import Cycles
 - None detected.
