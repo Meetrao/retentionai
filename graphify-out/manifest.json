@@ -66,9 +66,9 @@
     "semantic_hash": "c0b52d94da784bdb4cfb802173c2557d"
   },
   "frontend/src/App.jsx": {
-    "mtime": 1797276464.2512727,
-    "seen": 1797276486.69247,
-    "ast_hash": "f99991636d9b701481c9d90f320424fa",
+    "mtime": 1797277957.2797637,
+    "seen": 1797277997.900666,
+    "ast_hash": "1c738423c17ea0a4c8490a09f46afebc",
     "semantic_hash": ""
   },
   "frontend/src/data/mockData.js": {

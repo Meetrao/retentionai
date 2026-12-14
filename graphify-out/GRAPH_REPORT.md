@@ -1,17 +1,17 @@
-# Graph Report - Retention-AI  (2026-12-14)
+# Graph Report - Retention-AI  (2026-12-15)
 
 ## Corpus Check
-- 19 files · ~31,705 words
+- 19 files · ~31,785 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 7 file(s) not represented in the graph (top: (none) 2, .joblib 2, .css 2)
 
 ## Summary
-- 243 nodes · 379 edges · 12 communities (10 shown, 2 thin omitted)
+- 244 nodes · 381 edges · 12 communities (10 shown, 2 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 3 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `bf69babe`
+- Built from commit: `97179897`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -35,23 +35,23 @@
 3. `3. End-to-End Navigation & Feature Guide` - 10 edges
 4. `AttritionAnalyzer` - 9 edges
 5. `train_and_evaluate_models()` - 9 edges
-6. `predict_risk_pct()` - 8 edges
-7. `record_intervention()` - 8 edges
-8. `copilot_query()` - 8 edges
+6. `copilot_query()` - 8 edges
+7. `predict_risk_pct()` - 8 edges
+8. `record_intervention()` - 8 edges
 9. `RetentionAI: Master Architectural Blueprint, Navigation Guide & Judge Presentation Manual` - 8 edges
-10. `simulate_with_model()` - 7 edges
+10. `insert_employee()` - 7 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `init_service()` --calls--> `train_and_evaluate_models()`  [EXTRACTED]
-  backend/main.py → backend/ml_pipeline.py
-- `predict_risk_pct()` --calls--> `add_engineered_features()`  [EXTRACTED]
-  backend/main.py → backend/ml_pipeline.py
-- `init_service()` --calls--> `add_engineered_features()`  [EXTRACTED]
   backend/main.py → backend/ml_pipeline.py
 - `generate_mock_data()` --calls--> `get_db_connection()`  [EXTRACTED]
   backend/data_generator.py → backend/database.py
 - `generate_mock_data()` --calls--> `init_db()`  [EXTRACTED]
   backend/data_generator.py → backend/database.py
+- `generate_mock_data()` --calls--> `insert_employee()`  [EXTRACTED]
+  backend/data_generator.py → backend/database.py
+- `authenticate()` --calls--> `verify_password()`  [EXTRACTED]
+  backend/database.py → backend/security.py
 
 ## Import Cycles
 - None detected.
@@ -67,8 +67,8 @@ Cohesion: 0.19
 Nodes (13): generate_mock_data(), authenticate(), get_db_connection(), get_employee_data(), init_db(), insert_employee(), update_employee_metrics(), generate_healthcare_attrition_csv() (+5 more)
 
 ### Community 2 - "React Dashboard UI"
-Cohesion: 0.21
-Nodes (12): react@^19.2.4, App(), getInitialRole(), getInitialTab(), getInitialTheme(), ROLE_PERMISSIONS, VALID_TABS, DEPARTMENT_METRICS (+4 more)
+Cohesion: 0.20
+Nodes (13): react@^19.2.4, App(), getInitialRole(), getInitialTab(), getInitialTheme(), highestRiskEmployee(), ROLE_PERMISSIONS, VALID_TABS (+5 more)
 
 ### Community 3 - "ML Training Pipeline"
 Cohesion: 0.12
@@ -105,11 +105,11 @@ Nodes (9): get_department_breakdown(), get_employees(), get_interventions(), get
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `RetentionAI: Master Architectural Blueprint, Navigation Guide & Judge Presentation Manual` connect `3. End-to-End Navigation & Feature Guide` to `RetentionAI – Enterprise AI‑Powered Workforce Retention Platform`, `5.5 Anticipated Judge Questions & Winning Answers`?**
-  _High betweenness centrality (0.040) - this node is a cross-community bridge._
+  _High betweenness centrality (0.039) - this node is a cross-community bridge._
 - **Should `Frontend Tooling Deps` be split into smaller, more focused modules?**
   _Cohesion score 0.07307692307692308 - nodes in this community are weakly interconnected._
 - **Why does `AttritionAnalyzer` connect `AttritionAnalyzer` to `ML Training Pipeline`?**
-  _High betweenness centrality (0.032) - this node is a cross-community bridge._
+  _High betweenness centrality (0.031) - this node is a cross-community bridge._
 - **Should `ML Training Pipeline` be split into smaller, more focused modules?**
   _Cohesion score 0.11857707509881422 - nodes in this community are weakly interconnected._
 - **Should `main.py` be split into smaller, more focused modules?**

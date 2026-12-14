@@ -27,6 +27,10 @@ const API_BASE_URL = 'http://127.0.0.1:8000';
 // Same minimum allocation the backend uses for a package with no raise or bonus
 const MIN_PACKAGE_COST_INR = 75000;
 
+// The simulator opens on the highest-risk employee so its default levers show a real risk drop.
+const highestRiskEmployee = (list) =>
+  list.reduce((top, e) => ((e.riskScore ?? 0) > (top.riskScore ?? 0) ? e : top), list[0]);
+
 const VALID_TABS = ['dashboard', 'directory', 'departments', 'matrix', 'simulator', 'playbook', 'interventions', 'models'];
 
 export const ROLE_PERMISSIONS = {
@@ -243,7 +247,7 @@ export default function App() {
   const [notification, setNotification] = useState(null);
 
   // Simulator State
-  const [simTargetEmp, setSimTargetEmp] = useState(INITIAL_EMPLOYEES[0]);
+  const [simTargetEmp, setSimTargetEmp] = useState(() => highestRiskEmployee(INITIAL_EMPLOYEES));
   const [simSalaryDelta, setSimSalaryDelta] = useState(12); // +12% salary adjustment
   const [simOvertimeHours, setSimOvertimeHours] = useState(15); // reduced to 15h
   const [simRemoteDays, setSimRemoteDays] = useState(3); // 3 days/week
@@ -1262,7 +1266,7 @@ export default function App() {
         }
         if (empRes && empRes.data && empRes.data.length > 0) {
           setEmployees(empRes.data);
-          setSimTargetEmp(empRes.data[0]);
+          setSimTargetEmp(highestRiskEmployee(empRes.data));
         }
         if (metRes && metRes.metrics) {
           setModelMetrics({
