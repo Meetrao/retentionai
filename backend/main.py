@@ -7,7 +7,7 @@ import pandas as pd
 from typing import Optional, List, Dict, Any, Tuple
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ml_pipeline import add_engineered_features
 
@@ -566,7 +566,7 @@ def get_risk_anomaly_alerts():
 
 class SimulationRequest(BaseModel):
     employee_id: str
-    salary_delta_pct: float = 0.0 # +10%
+    salary_delta_pct: float = Field(0.0, ge=0)  # raises only; pay cuts are not a retention lever
     overtime_hours: float = 20.0
     remote_days: int = 3
     promotion_fast_track: bool = False
@@ -704,7 +704,7 @@ cached_interventions: List[Dict[str, Any]] = []
 
 class CommitInterventionRequest(BaseModel):
     employee_id: str
-    salary_delta_pct: float = 0.0
+    salary_delta_pct: float = Field(0.0, ge=0)  # raises only; pay cuts are not a retention lever
     overtime_hours: float = 20.0
     remote_days: int = 3
     promotion_fast_track: bool = False
