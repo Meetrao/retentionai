@@ -35,7 +35,7 @@ RetentionAI is an **enterprise‑grade SaaS** that predicts, diagnoses, and miti
 ```
 
 - **Frontend** uses vanilla CSS with CSS‑variables for dark/light themes, Lucide icons, and a responsive glass‑morphism layout.
-- **Backend** is a single FastAPI process that loads the model and pre‑processes the dataset once at start‑up, keeping inference latency < 20 ms.
+- **Backend** is a single FastAPI process that loads the model and pre-processes the dataset once at start-up, so a What-If simulation call takes about 18 ms (median over 200 local HTTP calls on a Mac laptop; 99% under 22 ms, the first call is slower).
 - **ML Engine** is a soft‑voting ensemble of **Logistic Regression, Hist Gradient Boosting, MLP, Random Forest, Extra Trees** (weights 3‑2‑2‑1‑1).
 
 ---

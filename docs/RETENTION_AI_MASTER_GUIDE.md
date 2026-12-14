@@ -111,7 +111,7 @@ graph TD
 * **Accuracy:** **86.05%** on the 294-employee held-out test set (Outperforms baseline single-tree models)
 * **ROC-AUC Score:** **0.811** (Strong separation between retained employees and flight risks)
 * **Precision / Recall:** **57.5% / 48.9%**: of the employees it flags, 57.5% actually left; it catches about half of all leavers.
-* **Inference Speed:** about **50–60 milliseconds** per What-If simulation (the ensemble re-scores the employee before and after the levers; measured in-process)
+* **Inference Speed:** about **18 milliseconds** per What-If simulation call (median over 200 local HTTP calls on a Mac laptop, 99% under 22 ms, first call slower; the ensemble re-scores the employee before and after the levers)
 * **Average predicted flight probability:** **27.9%**, above the dataset's historical **16.1%** attrition. Several base models are trained with balanced class weights, which pushes predicted probabilities above the real base rate; read it as a relative risk signal, not a forecast of next year's attrition.
 
 ---
