@@ -15,12 +15,9 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, 
   Cell, LineChart, Line, CartesianGrid, AreaChart, Area 
 } from 'recharts';
-import { 
-  INITIAL_EMPLOYEES, 
-  DEPARTMENT_METRICS, 
-  RETENTION_PLAYBOOK, 
-  MODEL_BENCHMARKS 
-} from './data/mockData';
+import { RETENTION_PLAYBOOK } from './data/playbook';
+// Offline fallback, generated from the real backend by backend/export_offline_snapshot.py
+import OFFLINE from './data/offlineSnapshot.json';
 import './App.css';
 
 const API_BASE_URL = 'http://127.0.0.1:8000';
@@ -200,46 +197,15 @@ export default function App() {
   }, [isDarkMode]);
 
   // Live Backend State
-  const [employees, setEmployees] = useState(INITIAL_EMPLOYEES);
-  const [departmentData, setDepartmentData] = useState(DEPARTMENT_METRICS);
+  const [employees, setEmployees] = useState(OFFLINE.employees);
+  const [departmentData, setDepartmentData] = useState(OFFLINE.departments);
   const [deptSearchQueries, setDeptSearchQueries] = useState({});
-  const [kpiData, setKpiData] = useState(null);
-  const [modelMetrics, setModelMetrics] = useState(MODEL_BENCHMARKS);
+  const [kpiData, setKpiData] = useState(OFFLINE.kpis);
+  const [modelMetrics, setModelMetrics] = useState(OFFLINE.modelMetrics);
   const [isBackendConnected, setIsBackendConnected] = useState(false);
 
   // Intervention Tracker State (Committed retention plans)
-  const [committedPlans, setCommittedPlans] = useState([
-    {
-      id: "INT-101",
-      empId: "EMP-1",
-      name: "Aarav Sharma",
-      department: "Sales",
-      role: "Sales Executive",
-      action: "Base Salary Calibration (+12%) & On-Call Cap",
-      costInr: 342000,
-      riskBefore: 88,
-      riskAfter: 42,
-      date: "Today",
-      status: "Approved",
-      roiMultiplier: "4.8x",
-      grossRoiMultiplier: "12.0x"
-    },
-    {
-      id: "INT-102",
-      empId: "EMP-4",
-      name: "Rohan Verma",
-      department: "Research & Development",
-      role: "Laboratory Technician",
-      action: "Fast-Track Promotion Milestone & Workload Balancing",
-      costInr: 150000,
-      riskBefore: 76,
-      riskAfter: 35,
-      date: "Yesterday",
-      status: "In Progress",
-      roiMultiplier: "4.1x",
-      grossRoiMultiplier: "10.0x"
-    }
-  ]);
+  const [committedPlans, setCommittedPlans] = useState(OFFLINE.interventions);
 
   // Employee State & Modals
   const [selectedEmployee, setSelectedEmployee] = useState(null);
@@ -247,7 +213,7 @@ export default function App() {
   const [notification, setNotification] = useState(null);
 
   // Simulator State
-  const [simTargetEmp, setSimTargetEmp] = useState(() => highestRiskEmployee(INITIAL_EMPLOYEES));
+  const [simTargetEmp, setSimTargetEmp] = useState(() => highestRiskEmployee(OFFLINE.employees));
   const [simSalaryDelta, setSimSalaryDelta] = useState(12); // +12% salary adjustment
   const [simOvertimeHours, setSimOvertimeHours] = useState(15); // reduced to 15h
   const [simRemoteDays, setSimRemoteDays] = useState(3); // 3 days/week
@@ -1277,7 +1243,7 @@ export default function App() {
             precision: `${metRes.metrics.precision}%`,
             recall: `${metRes.metrics.recall}%`,
             f1Score: `${metRes.metrics.f1_score}%`,
-            topFeatures: metRes.top_features || MODEL_BENCHMARKS.topFeatures,
+            topFeatures: metRes.top_features || OFFLINE.modelMetrics.topFeatures,
             confusionMatrix: {
               truePositive: metRes.metrics.confusion_matrix.true_positive,
               falsePositive: metRes.metrics.confusion_matrix.false_positive,
@@ -1936,7 +1902,7 @@ export default function App() {
                     <div className="kpi-icon"><TrendingUp size={18} /></div>
                   </div>
                   <div className="kpi-value-row">
-                    <span className="kpi-value">{kpiData?.predicted_attrition_rate || "27.9%"}</span>
+                    <span className="kpi-value">{kpiData?.predicted_attrition_rate}</span>
                     {kpiData?.attrition_rate_change_pts != null && (
                       <span className={`kpi-delta ${kpiData.attrition_rate_change_pts > 0 ? 'positive-bad' : 'negative-good'}`}>
                         {kpiData.attrition_rate_change_pts > 0 ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}{' '}
@@ -1946,7 +1912,7 @@ export default function App() {
                       </span>
                     )}
                   </div>
-                  <span className="kpi-subtext">Calculated across {kpiData?.total_workforce || 1470} active team members</span>
+                  <span className="kpi-subtext">Calculated across {kpiData?.total_workforce} active team members</span>
                 </div>
 
                 <div className="kpi-card" style={{ '--card-accent': 'linear-gradient(90deg, #f43f5e, #fb7185)' }}>
@@ -1957,7 +1923,7 @@ export default function App() {
                     </div>
                   </div>
                   <div className="kpi-value-row">
-                    <span className="kpi-value">{kpiData?.high_risk_headcount || "166"}</span>
+                    <span className="kpi-value">{kpiData?.high_risk_headcount}</span>
                     <span className="kpi-delta positive-bad">
                       <ArrowUpRight size={14} /> Urgent Attention
                     </span>
@@ -1973,9 +1939,9 @@ export default function App() {
                     </div>
                   </div>
                   <div className="kpi-value-row">
-                    <span className="kpi-value">{kpiData?.cost_at_risk_formatted || "₹35.34 Cr"}</span>
+                    <span className="kpi-value">{kpiData?.cost_at_risk_formatted}</span>
                     <span className="kpi-delta negative-good">
-                      <ArrowDownRight size={14} /> {kpiData?.protected_savings_formatted || "₹2.4 Cr"} protected
+                      <ArrowDownRight size={14} /> {kpiData?.protected_savings_formatted} protected
                     </span>
                   </div>
                   <span className="kpi-subtext">Replacement & retraining turnover cost</span>
@@ -1989,7 +1955,7 @@ export default function App() {
                     </div>
                   </div>
                   <div className="kpi-value-row">
-                    <span className="kpi-value">{kpiData?.retention_roi_multiplier || "4.8x"}</span>
+                    <span className="kpi-value">{kpiData?.retention_roi_multiplier}</span>
                     <span className="kpi-delta negative-good">
                       <ArrowUpRight size={14} /> {kpiData?.intervention_count != null ? `${kpiData.intervention_count} logged packages` : "Top Quartile"}
                     </span>
@@ -2662,7 +2628,7 @@ export default function App() {
                   </div>
                   <div className="matrix-kpi-details">
                     <div className="matrix-kpi-num">
-                      {matrixData?.urgentHeadcount ?? 105}
+                      {matrixData?.urgentHeadcount ?? OFFLINE.matrix.urgentHeadcount}
                     </div>
                     <div className="matrix-kpi-lbl">Stars at Urgent Flight Risk</div>
                     <div className="matrix-kpi-sub">Immediate Retention Levers Needed</div>
@@ -2675,7 +2641,7 @@ export default function App() {
                   </div>
                   <div className="matrix-kpi-details">
                     <div className="matrix-kpi-num">
-                      {matrixData?.totalCostFormatted ?? '₹35.34 Cr'}
+                      {matrixData?.totalCostFormatted ?? OFFLINE.matrix.totalCostFormatted}
                     </div>
                     <div className="matrix-kpi-lbl">Total High-Risk Financial Exposure</div>
                     <div className="matrix-kpi-sub">Projected Replacement & Lost IP Cost</div>
@@ -2688,7 +2654,7 @@ export default function App() {
                   </div>
                   <div className="matrix-kpi-details">
                     <div className="matrix-kpi-num">
-                      {matrixData?.quadrants?.find(q => q.id === 'high_perf_low_risk')?.count ?? 741}
+                      {matrixData?.quadrants?.find(q => q.id === 'high_perf_low_risk')?.count ?? OFFLINE.matrix.starAnchorsCount}
                     </div>
                     <div className="matrix-kpi-lbl">Star Anchors (Low Risk)</div>
                     <div className="matrix-kpi-sub">High Performers with High Loyalty</div>
@@ -3102,7 +3068,7 @@ export default function App() {
                     <div style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-subtle)' }}>
                       <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>Gross Benefit Multiple</div>
                       <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#a78bfa', marginTop: 2 }}>
-                        {simulatedRisk.grossMultiple || '12.0'}×
+                        {simulatedRisk.grossMultiple || '—'}×
                       </div>
                       <div style={{ fontSize: '0.68rem', color: '#94a3b8', marginTop: 2 }}>
                         Full Replacement ÷ Cost
@@ -3112,7 +3078,7 @@ export default function App() {
                     <div style={{ background: 'rgba(99, 102, 241, 0.08)', padding: '10px 12px', borderRadius: 10, border: '1px solid rgba(99, 102, 241, 0.3)' }}>
                       <div style={{ fontSize: '0.72rem', color: '#818cf8', textTransform: 'uppercase', fontWeight: 700 }}>Risk-Adjusted ROI</div>
                       <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#34d399', marginTop: 2 }}>
-                        {simulatedRisk.riskAdjustedRoi || '4.8x'}
+                        {simulatedRisk.riskAdjustedRoi || '—'}
                       </div>
                       <div style={{ fontSize: '0.68rem', color: '#94a3b8', marginTop: 2 }}>
                         Loss Avoided ÷ Cost
@@ -3329,10 +3295,10 @@ export default function App() {
                               fontSize: '0.82rem',
                               width: 'fit-content'
                             }}>
-                              {plan.roiMultiplier || '4.8x'}
+                              {plan.roiMultiplier || '—'}
                             </span>
                             <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>
-                              Gross: {plan.grossRoiMultiplier || '12.0x'}
+                              Gross: {plan.grossRoiMultiplier || '—'}
                             </span>
                           </div>
                         </td>
@@ -3478,19 +3444,19 @@ export default function App() {
 
                   <div className="confusion-matrix-grid">
                     <div style={{ background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.3)', padding: 14, borderRadius: 12, textAlign: 'center' }}>
-                      <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#34d399' }}>{modelMetrics.confusionMatrix?.trueNegative || 230}</div>
+                      <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#34d399' }}>{modelMetrics.confusionMatrix?.trueNegative ?? OFFLINE.modelMetrics.confusionMatrix.trueNegative}</div>
                       <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 4 }}>True Negatives (Stayed)</div>
                     </div>
                     <div style={{ background: 'rgba(244, 63, 94, 0.1)', border: '1px solid rgba(244, 63, 94, 0.3)', padding: 14, borderRadius: 12, textAlign: 'center' }}>
-                      <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#fb7185' }}>{modelMetrics.confusionMatrix?.falsePositive || 17}</div>
+                      <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#fb7185' }}>{modelMetrics.confusionMatrix?.falsePositive ?? OFFLINE.modelMetrics.confusionMatrix.falsePositive}</div>
                       <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 4 }}>False Positives (Type I)</div>
                     </div>
                     <div style={{ background: 'rgba(234, 179, 8, 0.1)', border: '1px solid rgba(234, 179, 8, 0.3)', padding: 14, borderRadius: 12, textAlign: 'center' }}>
-                      <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#facc15' }}>{modelMetrics.confusionMatrix?.falseNegative || 24}</div>
+                      <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#facc15' }}>{modelMetrics.confusionMatrix?.falseNegative ?? OFFLINE.modelMetrics.confusionMatrix.falseNegative}</div>
                       <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 4 }}>False Negatives (Type II)</div>
                     </div>
                     <div style={{ background: 'rgba(99, 102, 241, 0.15)', border: '1px solid rgba(99, 102, 241, 0.4)', padding: 14, borderRadius: 12, textAlign: 'center' }}>
-                      <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#818cf8' }}>{modelMetrics.confusionMatrix?.truePositive || 23}</div>
+                      <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#818cf8' }}>{modelMetrics.confusionMatrix?.truePositive ?? OFFLINE.modelMetrics.confusionMatrix.truePositive}</div>
                       <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 4 }}>True Positives (Detected)</div>
                     </div>
                   </div>
@@ -3503,7 +3469,7 @@ export default function App() {
                       showToast('Triggering full model re-training across 300 epochs...');
                       setTimeout(() => {
                         setIsRetraining(false);
-                        showToast('Model re-training complete! Benchmark: 86.1% Accuracy, 0.811 ROC-AUC.');
+                        showToast(`Model re-training complete! Benchmark: ${modelMetrics.accuracy} Accuracy, ${modelMetrics.rocAuc} ROC-AUC.`);
                       }, 2000);
                     }}
                   >

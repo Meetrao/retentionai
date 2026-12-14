@@ -1,24 +1,24 @@
 # Graph Report - Retention-AI  (2026-12-15)
 
 ## Corpus Check
-- 19 files · ~31,925 words
+- 21 files · ~32,473 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 7 file(s) not represented in the graph (top: (none) 2, .joblib 2, .css 2)
 
 ## Summary
-- 244 nodes · 381 edges · 12 communities (10 shown, 2 thin omitted)
+- 247 nodes · 391 edges · 12 communities (10 shown, 2 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 3 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d6ccaef0`
+- Built from commit: `1e0f8a81`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - Frontend Tooling Deps
 - Data Layer & Generators
-- React Dashboard UI
+- App.jsx
 - ML Training Pipeline
 - main.py
 - 3. End-to-End Navigation & Feature Guide
@@ -33,25 +33,25 @@
 1. `get_db_connection()` - 11 edges
 2. `RetentionAI – Enterprise AI‑Powered Workforce Retention Platform` - 11 edges
 3. `3. End-to-End Navigation & Feature Guide` - 10 edges
-4. `AttritionAnalyzer` - 9 edges
-5. `train_and_evaluate_models()` - 9 edges
-6. `predict_risk_pct()` - 8 edges
-7. `record_intervention()` - 8 edges
+4. `main_export()` - 9 edges
+5. `AttritionAnalyzer` - 9 edges
+6. `train_and_evaluate_models()` - 9 edges
+7. `RetentionAI: Master Architectural Blueprint, Navigation Guide & Judge Presentation Manual` - 8 edges
 8. `copilot_query()` - 8 edges
-9. `RetentionAI: Master Architectural Blueprint, Navigation Guide & Judge Presentation Manual` - 8 edges
-10. `simulate_with_model()` - 7 edges
+9. `predict_risk_pct()` - 8 edges
+10. `record_intervention()` - 8 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `init_service()` --calls--> `train_and_evaluate_models()`  [EXTRACTED]
   backend/main.py → backend/ml_pipeline.py
-- `predict_risk_pct()` --calls--> `add_engineered_features()`  [EXTRACTED]
-  backend/main.py → backend/ml_pipeline.py
-- `init_service()` --calls--> `add_engineered_features()`  [EXTRACTED]
-  backend/main.py → backend/ml_pipeline.py
-- `generate_mock_data()` --calls--> `get_db_connection()`  [EXTRACTED]
-  backend/data_generator.py → backend/database.py
-- `generate_mock_data()` --calls--> `init_db()`  [EXTRACTED]
-  backend/data_generator.py → backend/database.py
+- `main_export()` --calls--> `get_department_breakdown()`  [EXTRACTED]
+  backend/export_offline_snapshot.py → backend/main.py
+- `main_export()` --calls--> `get_employees()`  [EXTRACTED]
+  backend/export_offline_snapshot.py → backend/main.py
+- `main_export()` --calls--> `get_interventions()`  [EXTRACTED]
+  backend/export_offline_snapshot.py → backend/main.py
+- `main_export()` --calls--> `get_model_metrics()`  [EXTRACTED]
+  backend/export_offline_snapshot.py → backend/main.py
 
 ## Import Cycles
 - None detected.
@@ -59,20 +59,20 @@
 ## Communities (12 total, 2 thin omitted)
 
 ### Community 0 - "Frontend Tooling Deps"
-Cohesion: 0.07
-Nodes (37): dependencies, axios@^1.14.0, lucide-react@^1.7.0, react-dom@^19.2.4, recharts@^3.8.1, devDependencies, eslint@^9.39.4, @eslint/js@^9.39.4 (+29 more)
+Cohesion: 0.09
+Nodes (28): devDependencies, eslint@^9.39.4, @eslint/js@^9.39.4, eslint-plugin-react-hooks@^7.0.1, eslint-plugin-react-refresh@^0.5.2, globals@^17.4.0, @types/react@^19.2.14, @types/react-dom@^19.2.3 (+20 more)
 
 ### Community 1 - "Data Layer & Generators"
-Cohesion: 0.19
-Nodes (13): generate_mock_data(), authenticate(), get_db_connection(), get_employee_data(), init_db(), insert_employee(), update_employee_metrics(), generate_healthcare_attrition_csv() (+5 more)
+Cohesion: 0.22
+Nodes (12): generate_mock_data(), authenticate(), get_db_connection(), get_employee_data(), init_db(), insert_employee(), update_employee_metrics(), import_csv_to_db() (+4 more)
 
-### Community 2 - "React Dashboard UI"
-Cohesion: 0.20
-Nodes (13): react@^19.2.4, App(), getInitialRole(), getInitialTab(), getInitialTheme(), highestRiskEmployee(), ROLE_PERMISSIONS, VALID_TABS (+5 more)
+### Community 2 - "App.jsx"
+Cohesion: 0.12
+Nodes (19): dependencies, axios@^1.14.0, lucide-react@^1.7.0, react@^19.2.4, react-dom@^19.2.4, recharts@^3.8.1, App(), getInitialRole() (+11 more)
 
 ### Community 3 - "ML Training Pipeline"
 Cohesion: 0.12
-Nodes (4): build_preprocessor(), find_dataset_path(), load_and_preprocess_data(), train_and_evaluate_models()
+Nodes (5): generate_healthcare_attrition_csv(), build_preprocessor(), find_dataset_path(), load_and_preprocess_data(), train_and_evaluate_models()
 
 ### Community 4 - "main.py"
 Cohesion: 0.08
@@ -96,7 +96,7 @@ Nodes (3): Expanding the ESLint configuration, React Compiler, React + Vite
 
 ### Community 11 - "get"
 Cohesion: 0.10
-Nodes (9): get_department_breakdown(), get_employees(), get_interventions(), get_manager_talking_points(), get_model_metrics(), get_risk_anomaly_alerts(), get_talent_matrix(), get_workforce_kpis() (+1 more)
+Nodes (11): frontend_model_metrics(), main_export(), get_department_breakdown(), get_employees(), get_interventions(), get_manager_talking_points(), get_model_metrics(), get_risk_anomaly_alerts() (+3 more)
 
 ## Knowledge Gaps
 - **2 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
@@ -105,16 +105,16 @@ Nodes (9): get_department_breakdown(), get_employees(), get_interventions(), get
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `RetentionAI: Master Architectural Blueprint, Navigation Guide & Judge Presentation Manual` connect `3. End-to-End Navigation & Feature Guide` to `RetentionAI – Enterprise AI‑Powered Workforce Retention Platform`, `5.5 Anticipated Judge Questions & Winning Answers`?**
-  _High betweenness centrality (0.039) - this node is a cross-community bridge._
+  _High betweenness centrality (0.038) - this node is a cross-community bridge._
 - **Should `Frontend Tooling Deps` be split into smaller, more focused modules?**
-  _Cohesion score 0.07307692307692308 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.09462365591397849 - nodes in this community are weakly interconnected._
 - **Why does `AttritionAnalyzer` connect `AttritionAnalyzer` to `ML Training Pipeline`?**
-  _High betweenness centrality (0.031) - this node is a cross-community bridge._
+  _High betweenness centrality (0.032) - this node is a cross-community bridge._
+- **Should `App.jsx` be split into smaller, more focused modules?**
+  _Cohesion score 0.12318840579710146 - nodes in this community are weakly interconnected._
 - **Should `ML Training Pipeline` be split into smaller, more focused modules?**
-  _Cohesion score 0.11857707509881422 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.12 - nodes in this community are weakly interconnected._
 - **Should `main.py` be split into smaller, more focused modules?**
   _Cohesion score 0.08350951374207188 - nodes in this community are weakly interconnected._
 - **Should `3. End-to-End Navigation & Feature Guide` be split into smaller, more focused modules?**
   _Cohesion score 0.09090909090909091 - nodes in this community are weakly interconnected._
-- **Should `RetentionAI – Enterprise AI‑Powered Workforce Retention Platform` be split into smaller, more focused modules?**
-  _Cohesion score 0.1111111111111111 - nodes in this community are weakly interconnected._
