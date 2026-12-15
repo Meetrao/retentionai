@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Bell, Moon, Sparkles, Sun, ChevronDown, Check } from 'lucide-react';
+import { Bell, Moon, Sparkles, Sun, ChevronDown, Check, Menu } from 'lucide-react';
 import useWorkforce from './useWorkforce';
 import { ROLES, SECTIONS, parseHash } from './lib';
 import Overview from './pages/Overview';
 import People from './pages/People';
 import Plans from './pages/Plans';
 import Model from './pages/Model';
+import Matrix from './pages/Matrix';
+import Departments from './pages/Departments';
+import Simulator from './pages/Simulator';
 import { Alerts, Copilot, Schedule, TalkingPoints } from './components/Overlays';
 import { Logo } from './components/ui';
 import './App.css';
@@ -13,6 +16,9 @@ import './App.css';
 const NO_FILTERS = { q: '', dept: 'All', tiers: [], perf: null, risk: null, sort: 'risk' };
 
 const initialRole = () => (ROLES[localStorage.getItem('retentionai_active_role')] ? localStorage.getItem('retentionai_active_role') : 'HR Executive');
+// Smooth scrolling unless the user asked the OS for reduced motion.
+const scrollBehavior = () => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+
 const initialDark = () => localStorage.getItem('retentionai_theme') === 'dark';
 
 export default function App() {
@@ -27,17 +33,19 @@ export default function App() {
   const [copilotPending, setCopilotPending] = useState(null);
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [roleOpen, setRoleOpen] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
   const [guideFor, setGuideFor] = useState(null);
   const [scheduleFor, setScheduleFor] = useState(null);
 
   const section = role.sections.includes(route.section) ? route.section : role.home;
   const selectedId = section === 'people' ? route.id || null : null;
 
-  const go = useCallback((sec, id = '') => {
+  const go = useCallback((sec, id = '', { scroll = true } = {}) => {
     const hash = `#/${sec}${id ? `/${encodeURIComponent(id)}` : ''}`;
     if (window.location.hash !== hash) window.history.pushState(null, '', hash);
     setRoute({ section: sec, id });
-    window.scrollTo(0, 0);
+    setNavOpen(false);
+    if (scroll) window.scrollTo({ top: 0, behavior: scrollBehavior() });
   }, []);
 
   useEffect(() => {
@@ -60,6 +68,8 @@ export default function App() {
   }, []);
 
   // Jump to People with a filter or a person selected.
+  const openMatrix = useCallback((dept) => go('matrix', dept && dept !== 'All' ? dept : ''), [go]);
+
   const openPeople = useCallback(({ id, dept, tiers, perf, risk } = {}) => {
     if (!id) setFilters({ ...NO_FILTERS, dept: dept || 'All', tiers: tiers || [], perf: perf || null, risk: risk || null });
     go('people', id || '');
@@ -95,6 +105,23 @@ export default function App() {
             <Logo size={26} />
             RetentionAI
           </button>
+          <div className="anchor nav-menu">
+            <button className="nav-toggle" onClick={() => setNavOpen((o) => !o)} aria-haspopup="menu" aria-expanded={navOpen} aria-label="Sections menu">
+              <Menu size={17} />
+              <span>{SECTIONS[section]}</span>
+              <ChevronDown size={14} />
+            </button>
+            {navOpen && (
+              <div className="menu nav-dropdown" role="menu">
+                {role.sections.map((s) => (
+                  <button key={s} role="menuitem" className={`menu-item ${section === s ? 'on' : ''}`} onClick={() => go(s)} aria-current={section === s ? 'page' : undefined}>
+                    <span><strong>{SECTIONS[s]}</strong></span>
+                    {s === 'people' ? <span className="tab-count">{highRisk}</span> : section === s && <Check size={15} />}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <nav className="tabs" aria-label="Sections">
             {role.sections.map((s) => (
               <button key={s} className={`tab ${section === s ? 'on' : ''}`} onClick={() => go(s)} aria-current={section === s ? 'page' : undefined}>
@@ -140,7 +167,14 @@ export default function App() {
       {!data.online && <div className="offline-bar">Backend offline: showing a saved snapshot of the model's scores.</div>}
 
       <main className={`main main-${section}`}>
-        {section === 'overview' && <Overview data={data} openPeople={openPeople} />}
+        {section === 'overview' && <Overview data={data} openPeople={openPeople} openMatrix={role.sections.includes('matrix') ? openMatrix : null} openDepartments={role.sections.includes('departments') ? () => go('departments') : null} />}
+        {section === 'matrix' && (
+          <Matrix data={data} dept={data.departments.some((d) => d.department === route.id) ? route.id : 'All'} setDept={(d) => go('matrix', d === 'All' ? '' : d, { scroll: false })} openPeople={openPeople} />
+        )}
+        {section === 'departments' && <Departments data={data} openPeople={openPeople} openMatrix={role.sections.includes('matrix') ? openMatrix : null} />}
+        {section === 'simulator' && (
+          <Simulator data={data} empId={route.id} setEmp={(id) => go('simulator', id, { scroll: false })} role={role} actions={actions} openPeople={openPeople} />
+        )}
         {section === 'people' && (
           <People
             data={data} filters={filters} setFilters={setFilters} role={role} actions={actions}

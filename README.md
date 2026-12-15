@@ -47,10 +47,13 @@ RetentionAI is an **enterprise‑grade SaaS** that predicts, diagnoses, and miti
 |---|---|
 | **Overview** | Headline (people likely to leave, cost at stake), average risk, return on saved plans, risk by department, a clickable 9‑box of performance against risk |
 | **People** | Searchable, filterable list beside each person's profile: why the model flags them, key facts, 1‑on‑1 talking points, scheduling, Ask Copilot |
+| **Talent matrix** | The full 9‑box of performance against predicted risk: nine named groups with headcount, average risk, cost at stake and a recommended approach; filter by department; pick a box to list who is in it |
+| **Departments** | One card per department: average risk, pay against market, overtime, satisfaction, cost at stake, the main reasons, the riskiest roles and who to talk to first, plus a side‑by‑side table |
+| **What‑if simulator** | Pick anyone, move the levers and watch the model re‑score them; save the result as a plan |
 | **Retention plans** | Levers on the profile (pay rise, overtime cap, remote days, bonus, promotion) re‑score the person with the model; save the plan and it appears under Plans with its return, next to the playbook |
 | **Model** | Accuracy, ROC‑AUC, precision, recall, feature importances and held‑out results in plain words |
 | **Role views** | Three roles (HR Executive, Team Lead, Data Analyst) with their own sections; Team Leads propose plans instead of approving them |
-| **Responsive UI** | Works on desktop, tablet, and mobile (media queries & flex layout) |
+| **Responsive UI** | Tested from 320 px phones to 2560 px screens; the section tabs fold into a menu below 1240 px; smooth scrolling (off when the OS asks for reduced motion) |
 
 ---
 
@@ -126,9 +129,9 @@ All endpoints return JSON and are CORS‑enabled for the React frontend.
 ---
 
 ## 🎨 UI / UX Highlights
-- **People-first layout**: four sections in a top bar (Overview, People, Plans, Model). The People workspace keeps the list beside the selected profile, so finding someone, understanding why they might leave and testing a plan happen on one screen.
+- **People-first layout**: sections in a top bar (Overview, People, Talent matrix, Departments, Simulator, Plans, Model), depending on the role. The People workspace keeps the list beside the selected profile, so finding someone, understanding why they might leave and testing a plan happen on one screen.
 - **Calm, Stripe-like styling**: white surfaces with thin borders, a deep navy headline band, ultramarine for bars, buttons and active states, and red only for critical risk. Geist is the only typeface. Light and dark themes come from CSS tokens.
-- **Responsive design**: on phones the People list and profile become two screens with a back button.
+- **Responsive design**: below 1240 px the tabs fold into a section menu; on phones the People list and profile become two screens with a back button, and the talent matrix shows counts only, with the details underneath.
 - **Shareable URLs**: every view has its own hash route (for example `#/people/EMP-1939`), so the back button and links work.
 - **Persisted state**: theme and role are stored in `localStorage`, and the URL keeps the current view, so refreshing the page keeps it.
 

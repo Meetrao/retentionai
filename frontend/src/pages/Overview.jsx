@@ -14,7 +14,7 @@ const RISK_COLS = [
   { key: 'High', label: 'High risk' },
 ];
 
-export default function Overview({ data, openPeople }) {
+export default function Overview({ data, openPeople, openMatrix, openDepartments }) {
   const { employees, departments, kpis } = data;
 
   const depts = useMemo(() => [...departments].sort((a, b) => b.avgRisk - a.avgRisk), [departments]);
@@ -87,6 +87,7 @@ export default function Overview({ data, openPeople }) {
               <h2>Risk by department</h2>
               <p>{top ? `${top.department} has the highest average risk.` : 'Average predicted risk per department.'}</p>
             </div>
+            {openDepartments && <button className="btn btn-ghost sm" onClick={openDepartments}>Departments <ArrowRight size={14} /></button>}
           </header>
           <div className="bars">
             {depts.map((d, i) => (
@@ -108,6 +109,7 @@ export default function Overview({ data, openPeople }) {
               <h2>Performance against risk</h2>
               <p>{starsAtRisk} high performers are at high risk. Select a box to see who.</p>
             </div>
+            {openMatrix && <button className="btn btn-ghost sm" onClick={() => openMatrix()}>Talent matrix <ArrowRight size={14} /></button>}
           </header>
           <div className="nine">
             <span className="nine-corner" />

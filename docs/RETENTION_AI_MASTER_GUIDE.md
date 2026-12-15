@@ -118,11 +118,11 @@ graph TD
 
 ## 3. End-to-End Navigation & Feature Guide
 
-RetentionAI is a people-first workspace: four sections in a top bar, and every employee action happens on that person's profile.
+RetentionAI is a people-first workspace: up to seven sections in a top bar (which ones depends on the role), and every employee action happens on that person's profile. Below 1240 px wide the tabs fold into a section menu.
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
-│ RetentionAI   Overview  People  Plans  Model    [Copilot] 🔔 ◐ [Role ▾] │
+│ RetentionAI  Overview People Matrix Depts Simulator Plans  [Copilot] 🔔 ◐ │
 ├────────────────────────────────────────────────────────────────────────┤
 │ People:                                                                │
 │ ┌───────────────────────┬────────────────────────────────────────────┐ │
@@ -135,7 +135,7 @@ RetentionAI is a people-first workspace: four sections in a top bar, and every e
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
-Every view has its own URL (`#/overview`, `#/people`, `#/people/EMP-1939`, `#/plans`, `#/model`), so the browser's back button and shared links work.
+Every view has its own URL (`#/overview`, `#/people`, `#/people/EMP-1939`, `#/matrix`, `#/matrix/Sales`, `#/departments`, `#/simulator/EMP-1939`, `#/plans`, `#/model`), so the browser's back button and shared links work.
 
 ---
 
@@ -172,6 +172,30 @@ Every view has its own URL (`#/overview`, `#/people`, `#/people/EMP-1939`, `#/pl
   * **How it works:** Each lever edits the employee's actual model inputs, and the champion ensemble re-scores them through `/api/predict/simulate`. Pay rise and bonus raise `MonthlyIncome`; overtime above 20 hrs/month sets `OverTime = Yes`; fast-track promotion resets `YearsSinceLastPromotion` to 0. The dataset has no remote-work column, so remote days shorten `DistanceFromHome` in proportion to office days. That one is a modelling assumption, not something the model learned.
   * **Outcome panel:** predicted risk before and after, plan cost, expected loss avoided and return. For Swati Rao (EMP-1939, ₹11.67L CTC, ₹17.51L replacement cost), a +10% raise plus a 12-hour overtime cap cuts risk from 80% to 38%, avoiding ₹7.35 Lakhs in expected loss for a ₹1.17 Lakhs package: **6.3× return**.
   * **Save plan** (HR Executive) or **Propose plan** (Team Lead) records it through `/api/interventions/commit`. The log is held in server memory, so it resets when the backend restarts.
+
+---
+
+### Talent matrix (`#/matrix`, `#/matrix/<department>`)
+* **Purpose:** See the whole workforce by performance (rows) against predicted risk (columns).
+* **Features:**
+  * Nine named groups, from *Star anchors* (high performers, low risk) to *Critical stars at risk* (high performers, high risk, the urgent group). Each box shows headcount, share, average risk and replacement cost at stake.
+  * Department filter, kept in the URL.
+  * Pick a box to see its recommended approach and everyone in it, highest risk first. *Open in People* carries the box and department over as filters.
+
+---
+
+### Departments (`#/departments`)
+* **Purpose:** Where risk concentrates and why.
+* **Features:**
+  * Side-by-side table: people, average risk, high-risk count, average pay, pay against market, overtime and cost at stake.
+  * A card per department with the same figures plus satisfaction, the three most common reasons, the riskiest roles and the three people to talk to first.
+  * Search by department or role; links to that department in People and in the talent matrix.
+
+---
+
+### Simulator (`#/simulator`, `#/simulator/<id>`)
+* **Purpose:** Test a retention plan for anyone without opening their profile first.
+* **Features:** search by name, role or ID, or pick from the five highest risks; the same levers and model re-score as the profile, and *Save plan* / *Propose plan*.
 
 ---
 
@@ -219,9 +243,9 @@ graph TD
     Switcher --> R2["Team Lead (Engineering / Sales Manager)"]
     Switcher --> R3["Data Analyst (ML Engineer / People Analytics)"]
 
-    R1 --> P1["Sections:<br/>• Overview (home)<br/>• People (CSV export)<br/>• Plans<br/>Saves plans as Approved"]
-    R2 --> P2["Sections:<br/>• People (home)<br/>• Plans<br/>Proposes plans for approval"]
-    R3 --> P3["Sections:<br/>• Model (home)<br/>• Overview<br/>• People"]
+    R1 --> P1["Sections:<br/>• Overview (home)<br/>• People (CSV export)<br/>• Talent matrix<br/>• Departments<br/>• Simulator<br/>• Plans<br/>Saves plans as Approved"]
+    R2 --> P2["Sections:<br/>• People (home)<br/>• Talent matrix<br/>• Simulator<br/>• Plans<br/>Proposes plans for approval"]
+    R3 --> P3["Sections:<br/>• Model (home)<br/>• Overview<br/>• People<br/>• Talent matrix<br/>• Departments<br/>• Simulator"]
 ```
 
 ---
@@ -411,7 +435,7 @@ Retention-AI/
     │   ├── main.jsx             # React DOM root entry point
     │   ├── lib.js               # API helpers, roles, formatting, lever presets
     │   ├── useWorkforce.js      # Loads all API data, offline fallback, saving plans
-    │   ├── pages/               # Overview, People, Plans, Model
+    │   ├── pages/               # Overview, People, Matrix, Departments, Simulator, Plans, Model
     │   ├── components/          # Shared UI (avatar, risk pill, modal) and overlays (Copilot, alerts, 1-on-1)
     │   └── data/
     │       ├── offlineSnapshot.json # Offline fallback: real API output, regenerated by backend/export_offline_snapshot.py

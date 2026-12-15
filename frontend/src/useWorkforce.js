@@ -38,20 +38,32 @@ export default function useWorkforce() {
   const [alerts, setAlerts] = useState([]);
   const [online, setOnline] = useState(false);
 
+  // Retries with backoff: a cold serverless start or a backend that is still booting
+  // should not leave the app stuck on the offline snapshot.
   useEffect(() => {
+    let cancelled = false;
     const safe = (p) => getJSON(p).catch(() => null);
-    Promise.all([
-      safe('/api/kpis'), safe('/api/departments'), safe('/api/employees?limit=1470'),
-      safe('/api/model/metrics'), safe('/api/matrix'), safe('/api/alerts'), safe('/api/interventions'),
-    ]).then(([k, d, e, m, mx, a, i]) => {
-      if (k) { setKpis(k); setOnline(true); }
+    const load = async (attempt) => {
+      const [k, d, e, m, mx, a, i] = await Promise.all([
+        safe('/api/kpis'), safe('/api/departments'), safe('/api/employees?limit=1470'),
+        safe('/api/model/metrics'), safe('/api/matrix'), safe('/api/alerts'), safe('/api/interventions'),
+      ]);
+      if (cancelled) return;
+      if (!k || !e?.data?.length) {
+        if (attempt < 5) setTimeout(() => !cancelled && load(attempt + 1), 1500 * 2 ** attempt);
+        return;
+      }
+      setKpis(k);
+      setOnline(true);
       if (d?.length) setDepartments(d);
-      if (e?.data?.length) setEmployees(e.data);
+      setEmployees(e.data);
       if (m?.metrics) setMetrics(mapMetrics(m));
       if (mx) setMatrix(mx);
       if (a?.alerts) setAlerts(a.alerts);
       if (i?.interventions) setPlans(i.interventions);
-    });
+    };
+    load(0);
+    return () => { cancelled = true; };
   }, []);
 
   const refreshKpis = useCallback(() => {

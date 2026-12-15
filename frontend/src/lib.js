@@ -11,6 +11,9 @@ export const MIN_PACKAGE_COST_INR = 75000;
 export const SECTIONS = {
   overview: 'Overview',
   people: 'People',
+  matrix: 'Talent matrix',
+  departments: 'Departments',
+  simulator: 'Simulator',
   plans: 'Plans',
   model: 'Model',
 };
@@ -19,7 +22,7 @@ export const ROLES = {
   'HR Executive': {
     label: 'HR Executive',
     title: 'HR Administrator',
-    sections: ['overview', 'people', 'plans'],
+    sections: ['overview', 'people', 'matrix', 'departments', 'simulator', 'plans'],
     home: 'overview',
     canExport: true,
     canApprove: true,
@@ -27,7 +30,7 @@ export const ROLES = {
   'Team Lead': {
     label: 'Team Lead',
     title: 'Engineering Team Lead',
-    sections: ['people', 'plans'],
+    sections: ['people', 'matrix', 'simulator', 'plans'],
     home: 'people',
     canExport: false,
     canApprove: false,
@@ -35,7 +38,7 @@ export const ROLES = {
   'Data Analyst': {
     label: 'Data Analyst',
     title: 'ML Ops Specialist',
-    sections: ['model', 'overview', 'people'],
+    sections: ['model', 'overview', 'people', 'matrix', 'departments', 'simulator'],
     home: 'model',
     canExport: false,
     canApprove: false,
@@ -153,3 +156,20 @@ export const perfBand = (e) =>
 
 export const riskBand = (e) =>
   e.riskTier === 'Critical' || e.riskTier === 'High' ? 'High' : e.riskTier === 'Medium' ? 'Medium' : 'Low';
+
+// Expected replacement cost if someone leaves: 1.5x salary weighted by risk (backend formula).
+export const expectedLoss = (e) => Math.round(e.salary * 1.5 * (e.riskScore / 100));
+
+// The nine groups of the talent matrix (same copy as backend/main.py QUAD_CONFIG).
+// Rows run high -> low performance, columns low -> high risk.
+export const QUADRANTS = [
+  { perf: 'High', risk: 'Low', title: 'Star anchors', tagline: 'High performing and engaged', priority: 'Benchmark', tone: 'good', strategy: 'Keep recognising them, offer leadership tracks and mentor roles.' },
+  { perf: 'High', risk: 'Medium', title: 'High potentials under strain', tagline: 'Strong performers showing early burnout', priority: 'High priority', tone: 'warn', strategy: 'Rebalance workload, offer flexible remote days, align the promotion timeline.' },
+  { perf: 'High', risk: 'High', title: 'Critical stars at risk', tagline: 'Top performers likely to leave soon', priority: 'Urgent', tone: 'bad', strategy: 'Calibrate pay now (about +12%), cap overtime, and set up a senior 1-on-1.' },
+  { perf: 'Medium', risk: 'Low', title: 'Solid foundation', tagline: 'Dependable and loyal', priority: 'Healthy', tone: 'good', strategy: 'Competitive benefits, steady progression, a good team culture.' },
+  { perf: 'Medium', risk: 'Medium', title: 'Core steady workforce', tagline: 'Reliable, with some risk', priority: 'Monitor', tone: 'neutral', strategy: 'Skill-building, quarterly recognition, clear promotion paths.' },
+  { perf: 'Medium', risk: 'High', title: 'Solid contributors at risk', tagline: 'Consistent performers likely to leave', priority: 'Elevated', tone: 'warn', strategy: 'Career review 1-on-1, a market pay check, recognition incentives.' },
+  { perf: 'Low', risk: 'Low', title: 'Stable, still developing', tagline: 'Loyal, need capability building', priority: 'Develop', tone: 'neutral', strategy: 'Structured upskilling, mentor pairing, milestone coaching.' },
+  { perf: 'Low', risk: 'Medium', title: 'Disengaged', tagline: 'Need guidance and clearer goals', priority: 'Coach', tone: 'warn', strategy: 'Manager check-in on blockers, training, and clearer goals.' },
+  { perf: 'Low', risk: 'High', title: 'Low engagement, likely to leave', tagline: 'Underperforming and disengaging', priority: 'Act now', tone: 'bad', strategy: 'Role realignment, an improvement plan, or a planned transition.' },
+];

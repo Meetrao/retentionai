@@ -921,6 +921,11 @@ class CopilotRequest(BaseModel):
     role: Optional[str] = "HR Executive"
 
 
+def who(emp: Dict[str, Any]) -> str:
+    """Name plus ID for follow-up prompts: names repeat in the dataset, IDs don't."""
+    return f"{emp['name']} ({emp['id']})"
+
+
 @app.post("/api/copilot/query")
 def copilot_query(req: CopilotRequest):
     """
@@ -1009,7 +1014,7 @@ def copilot_query(req: CopilotRequest):
                 f"Fast-track review for promotion lag ({emp['lastPromotionMonths']}m elapsed)"
             ],
             "suggestedPrompts": [
-                f"Simulate +12% salary and 15h overtime for {emp['name']}",
+                "What levers have the biggest retention ROI?",
                 f"Show other high risk employees in {emp['department']}",
                 "What is our company-wide turnover cost?"
             ]
@@ -1067,8 +1072,8 @@ def copilot_query(req: CopilotRequest):
             ],
             "suggestedPrompts": [
                 f"Show top 5 flight risks in {matched_dept}",
-                f"Draft retention plan for {dept_critical[0]['name'] if dept_critical else 'Lead Engineer'}",
-                "Compare Sales vs R&D attrition rates"
+                f"Draft retention plan for {who(dept_critical[0])}" if dept_critical else "Show top 5 flight risks across all departments",
+                "Who is at risk due to overtime and burnout?"
             ]
         }
 
@@ -1109,7 +1114,7 @@ def copilot_query(req: CopilotRequest):
                 "Trigger manager 1-on-1 check-ins for top 5 overworked employees"
             ],
             "suggestedPrompts": [
-                f"Draft retention plan for {ot_risks[0]['name'] if ot_risks else 'top candidate'}",
+                f"Draft retention plan for {who(ot_risks[0])}" if ot_risks else "Show top 5 flight risks across all departments",
                 "Who is at risk due to promotion lag?",
                 "What is our total cost at risk?"
             ]
@@ -1149,14 +1154,16 @@ def copilot_query(req: CopilotRequest):
                 "Align with team leads on Individual Development Plans (IDPs)"
             ],
             "suggestedPrompts": [
-                f"Draft retention plan for {promo_risks[0]['name'] if promo_risks else 'Alex'}",
+                f"Draft retention plan for {who(promo_risks[0])}" if promo_risks else "Show top 5 flight risks across all departments",
                 "Show high risk employees in Sales",
                 "What levers have the biggest retention ROI?"
             ]
         }
 
     # Scenario E: Top Flight Risks / Critical Talent Scan
-    if any(k in q for k in ['top', 'critical', 'high risk', 'flight risk', 'who is leaving', 'leaving', 'at risk', 'highest']):
+    # Money questions ("cost at risk") belong to the executive summary below, not the top-5 list.
+    is_cost_question = any(k in q for k in ['cost', 'financial', 'money', 'spend', 'budget', 'crore', '₹'])
+    if not is_cost_question and any(k in q for k in ['top', 'critical', 'high risk', 'flight risk', 'who is leaving', 'leaving', 'at risk', 'highest']):
         top_risks = sorted(cached_scored_employees, key=lambda x: x['riskScore'], reverse=True)[:5]
         
         answer = (
@@ -1185,7 +1192,7 @@ def copilot_query(req: CopilotRequest):
                 "Review team workload distribution"
             ],
             "suggestedPrompts": [
-                f"Draft retention plan for {top_risks[0]['name']}",
+                f"Draft retention plan for {who(top_risks[0])}",
                 "Why is R&D having high burnout?",
                 "What is our total financial cost at risk?"
             ]
@@ -1253,7 +1260,7 @@ def copilot_query(req: CopilotRequest):
             "Show top 5 flight risks across all departments",
             "Why is Sales experiencing high attrition?",
             "Who is at risk due to overtime and burnout?",
-            f"Draft a 1-on-1 retention plan for {critical_emps[0]['name'] if critical_emps else 'a critical-risk employee'}"
+            f"Draft a 1-on-1 retention plan for {who(critical_emps[0])}" if critical_emps else "Show top 5 flight risks across all departments"
         ]
     }
 
